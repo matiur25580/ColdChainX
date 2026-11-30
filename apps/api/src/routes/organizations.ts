@@ -81,9 +81,7 @@ organizationRouter.delete("/:organizationId/members/:membershipId", requireOrgan
     });
     if (!membership) throw new ApiError(404, "MEMBERSHIP_NOT_FOUND", "Membership not found");
     if (membership.role === "owner") {
-      const owners = await Membership.countDocuments({ organization: membership.organization, role: "owner", status: "active" });
-      if (owners <= 1) throw new ApiError(409, "LAST_OWNER_REQUIRED", "The last active owner cannot be suspended");
-      if (req.organizationAccess!.role !== "owner") throw new ApiError(403, "OWNER_MANAGEMENT_FORBIDDEN", "Only an owner can suspend another owner");
+      throw new ApiError(409, "OWNER_TRANSFER_REQUIRED", "Owner memberships cannot be suspended until an explicit owner-transfer workflow exists");
     }
     if (membership.role === "operations_administrator" && req.organizationAccess!.role !== "owner") {
       throw new ApiError(403, "ADMIN_MANAGEMENT_FORBIDDEN", "Only an owner can suspend an operations administrator");
