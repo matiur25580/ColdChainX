@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import rateLimit from "express-rate-limit";
@@ -26,7 +26,7 @@ function cookieValue(header: string | undefined): string | undefined {
   const item = header.split(";").map(value => value.trim()).find(value => value.startsWith("ccx_refresh="));
   return item?.slice("ccx_refresh=".length);
 }
-function setRefreshCookie(res: Parameters<Parameters<typeof authRouter.post>[1]>[1], token: string): void {
+function setRefreshCookie(res: Response, token: string): void {
   const secure = env.COOKIE_SECURE ? "; Secure" : "";
   res.setHeader("Set-Cookie", `ccx_refresh=${token}; HttpOnly; SameSite=Lax; Path=/api/v1/auth; Max-Age=${env.REFRESH_TOKEN_TTL_DAYS * 86400}${secure}`);
 }
