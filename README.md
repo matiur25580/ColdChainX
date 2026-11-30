@@ -2,29 +2,37 @@
 
 **Temperature-Controlled Logistics & Cold-Chain Traceability Platform**
 
-ColdChainX supports pharmaceutical distributors, food logistics operators, cold-storage facilities and quality teams coordinating temperature-sensitive shipments and custody events.
+ColdChainX is designed for pharmaceutical distributors, food logistics operators, cold-storage facilities, carriers and quality teams coordinating temperature-sensitive shipments and custody events.
 
 ## Milestone 1 — Enterprise foundation
-- npm workspaces with React + TypeScript + Vite frontend and Express + TypeScript API
-- MongoDB/Mongoose connection configuration and Zod environment validation
+- React + TypeScript + Vite frontend and Express + TypeScript API in npm workspaces
+- MongoDB/Mongoose configuration and Zod environment validation
 - Helmet, explicit CORS origin, bounded JSON parsing and centralized error handling
-- Versioned API, health endpoint and API tests
-- Dockerfiles, Docker Compose and GitHub Actions CI
-- Responsive cold-chain operations dashboard shell
+- Versioned API, health endpoint, Docker and GitHub Actions CI
+
+## Milestone 2 — Identity & cold-chain tenant access
+- Individual accounts, organizations and explicit memberships for shipper, carrier, warehouse and quality partners
+- bcrypt password hashing, short-lived HS256 access JWTs and hash-only opaque refresh sessions
+- HttpOnly refresh cookies, rotation, logout/revocation and refresh-reuse family invalidation
+- Server-derived organization membership and role permissions; no client-supplied role or tenant identity is trusted
+- Organization/member administration with last-owner and administrator safeguards
+- Session-aware React sign-in, registration and organization workspace selection
 
 ## Local development
 Requirements: Node.js 20.18+ and MongoDB 7+.
 
 ```bash
 cp .env.example .env
+# Replace JWT_SECRET with a unique random value for any shared environment.
 npm install
 npm run dev
 ```
+
 Web: http://localhost:5173  
 API: http://localhost:4000/api/v1  
 Health: http://localhost:4000/api/v1/health
 
-Or run `docker compose up --build`.
+Or run `docker compose up --build` for the local development stack.
 
 ## Validation
 ```bash
@@ -33,5 +41,24 @@ npm test
 npm run build
 ```
 
-## Security and product boundaries
-This milestone does not implement authentication, organization membership, RBAC, tenant isolation, shipment/lot records, carrier or warehouse partner access, live sensor ingestion, temperature excursion decisions, quarantine/release workflows or regulatory certification. Milestone 2 must establish server-derived tenant identity and explicit partner grants before tenant data is introduced. No live logistics or device data is included; no automated product-release decision is made.
+CI provisions MongoDB and runs dependency audit, TypeScript checks, API and MongoDB integration tests, and production builds.
+
+## Authentication API
+- `POST /api/v1/auth/register` — create an account
+- `POST /api/v1/auth/login` — authenticate
+- `POST /api/v1/auth/refresh` — rotate the HttpOnly refresh cookie (trusted Origin required)
+- `POST /api/v1/auth/logout` — revoke current refresh session (trusted Origin required)
+- `POST /api/v1/auth/logout-all` — revoke all refresh sessions for the authenticated user
+- `GET /api/v1/auth/me` — authenticated profile and active memberships
+- `GET/POST /api/v1/organizations` — list memberships / create an organization
+- `GET /api/v1/organizations/:organizationId` — view a tenant after membership resolution
+- `GET/POST /api/v1/organizations/:organizationId/members` — permission-gated member management
+- `DELETE /api/v1/organizations/:organizationId/members/:membershipId` — suspend membership
+
+## Security configuration
+Production must set a unique `JWT_SECRET` (at least 32 characters) and `COOKIE_SECURE=true`, serve the API over HTTPS, and set `CLIENT_ORIGIN` to the exact trusted frontend origin. Do not commit real secrets. Access tokens are held in frontend memory; refresh tokens are HttpOnly cookies and are never stored in localStorage.
+
+## Roles and product boundaries
+Roles: owner, operations administrator, dispatcher, warehouse operator, carrier user, quality reviewer, auditor and read-only analyst. Membership grants access only to the organization itself. There is no implicit shipment or partner data visibility; explicit shipment-level partner grants and quality action permissions belong to later domain milestones.
+
+Member addition currently requires an existing active account; email invitation delivery is not implemented. SSO, MFA, owner transfer, shipment/lot registry, facility and product registry, live sensor ingestion, automated temperature excursion decisions, quarantine/release execution and regulatory certification are out of scope. No real shipment, device or regulated product data is included.
