@@ -1,0 +1,21 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports: ["27017:27017"]
+    volumes: [coldchainx-mongo:/data/db]
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      MONGODB_URI: mongodb://mongo:27017/coldchainx
+      CLIENT_ORIGIN: http://localhost:5173
+    ports: ["4000:4000"]
+    depends_on: [mongo]
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    ports: ["5173:80"]
+    depends_on: [api]
+volumes:
+  coldchainx-mongo:
