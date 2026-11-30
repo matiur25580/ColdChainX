@@ -2,29 +2,36 @@
 
 **Temperature-Controlled Logistics & Cold-Chain Traceability Platform**
 
-ColdChainX is designed for pharmaceutical distributors, food logistics operators, cold-storage facilities, and quality teams coordinating temperature-sensitive shipments and custody events.
+ColdChainX supports pharmaceutical distributors, food logistics operators, cold-storage facilities and quality teams coordinating temperature-sensitive shipments and custody events.
 
-## Product modules
-- Tenant workspaces, facilities, carriers, vehicles, and user permissions
-- Product, lot/batch, shipment, route, and storage-location registry
-- Shipment milestones, chain-of-custody handoffs, and receiving checks
-- Temperature observation records, configured thresholds, and excursion cases
-- Quality review, corrective actions, quarantine/release decisions, and evidence metadata
-- Batch traceability, exception dashboards, and auditable event history
+## Milestone 1 — Enterprise foundation
+- npm workspaces with React + TypeScript + Vite frontend and Express + TypeScript API
+- MongoDB/Mongoose connection configuration and Zod environment validation
+- Helmet, explicit CORS origin, bounded JSON parsing and centralized error handling
+- Versioned API, health endpoint and API tests
+- Dockerfiles, Docker Compose and GitHub Actions CI
+- Responsive cold-chain operations dashboard shell
 
-## Engineering direction
-- React + TypeScript + Vite; Express + TypeScript; MongoDB/Mongoose
-- Tenant-scoped access and server-derived actor/organization identity
-- Time-stamped readings with source and provenance; immutable custody/excursion events
-- Explicit shipment and quality lifecycles, bounded pagination, and tests
+## Local development
+Requirements: Node.js 20.18+ and MongoDB 7+.
 
-## Milestone plan
-1. Monorepo foundation, CI, configuration, API conventions
-2. Identity, tenant organizations, memberships, and RBAC
-3. Facility, product, batch, carrier, and shipment registry
-4. Shipment route milestones and custody handoffs
-5. Temperature observations, excursion management, quality review, and traceability
-6. Reporting, audit exports, security review, and operational hardening
+```bash
+cp .env.example .env
+npm install
+npm run dev
+```
+Web: http://localhost:5173  
+API: http://localhost:4000/api/v1  
+Health: http://localhost:4000/api/v1/health
 
-## Boundaries
-No real sensor ingestion, regulatory compliance guarantee, or automated product-release decision is claimed without validated devices, procedures, and domain review.
+Or run `docker compose up --build`.
+
+## Validation
+```bash
+npm run typecheck
+npm test
+npm run build
+```
+
+## Security and product boundaries
+This milestone does not implement authentication, organization membership, RBAC, tenant isolation, shipment/lot records, carrier or warehouse partner access, live sensor ingestion, temperature excursion decisions, quarantine/release workflows or regulatory certification. Milestone 2 must establish server-derived tenant identity and explicit partner grants before tenant data is introduced. No live logistics or device data is included; no automated product-release decision is made.
