@@ -73,7 +73,7 @@ describe("ColdChainX identity and tenant access", () => {
     const ownerMembership = ownerMembers.body.data.find((item: { role: string }) => item.role === "owner");
     const removeOwner = await request(app).delete(`/api/v1/organizations/${organizationId}/members/${ownerMembership._id}`).set("Authorization", `Bearer ${ownerToken}`);
     expect(removeOwner.status).toBe(409);
-    expect(removeOwner.body.error.code).toBe("LAST_OWNER_REQUIRED");
+    expect(removeOwner.body.error.code).toBe("OWNER_TRANSFER_REQUIRED");
   });
 
   it("enforces normalized email uniqueness in MongoDB", async () => {
