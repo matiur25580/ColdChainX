@@ -47,7 +47,7 @@ describe("ColdChainX identity and tenant access", () => {
     const outsider = await register("user@carrier.example", "Carrier User");
     const ownerToken = owner.body.data.accessToken as string;
     const outsiderToken = outsider.body.data.accessToken as string;
-    const created = await request(app).post("/api/v1/organizations").set("Authorization", `Bearer ${ownerToken}").send({ name: "Northstar Pharma Logistics" });
+    const created = await request(app).post("/api/v1/organizations").set("Authorization", `Bearer ${ownerToken}`).send({ name: "Northstar Pharma Logistics" });
     expect(created.status).toBe(201);
     const organizationId = created.body.data.organization.id as string;
     const ownerView = await request(app).get(`/api/v1/organizations/${organizationId}`).set("Authorization", `Bearer ${ownerToken}`);
@@ -62,7 +62,7 @@ describe("ColdChainX identity and tenant access", () => {
     const dispatcher = await register("dispatcher@warehouse.example", "Dispatcher");
     const ownerToken = owner.body.data.accessToken as string;
     const dispatcherToken = dispatcher.body.data.accessToken as string;
-    const created = await request(app).post("/api/v1/organizations").set("Authorization", `Bearer ${ownerToken}").send({ name: "Central Cold Storage" });
+    const created = await request(app).post("/api/v1/organizations").set("Authorization", `Bearer ${ownerToken}`).send({ name: "Central Cold Storage" });
     const organizationId = created.body.data.organization.id as string;
     const added = await request(app).post(`/api/v1/organizations/${organizationId}/members`)
       .set("Authorization", `Bearer ${ownerToken}`).send({ email: "dispatcher@warehouse.example", role: "dispatcher" });
