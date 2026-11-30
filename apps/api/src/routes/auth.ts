@@ -30,11 +30,11 @@ function setRefreshCookie(res: Response, token: string): void {
   const secure = env.COOKIE_SECURE ? "; Secure" : "";
   res.setHeader("Set-Cookie", `ccx_refresh=${token}; HttpOnly; SameSite=Lax; Path=/api/v1/auth; Max-Age=${env.REFRESH_TOKEN_TTL_DAYS * 86400}${secure}`);
 }
-function clearRefreshCookie(res: Parameters<Parameters<typeof authRouter.post>[1]>[1]): void {
+function clearRefreshCookie(res: Response): void {
   const secure = env.COOKIE_SECURE ? "; Secure" : "";
   res.setHeader("Set-Cookie", `ccx_refresh=; HttpOnly; SameSite=Lax; Path=/api/v1/auth; Max-Age=0${secure}`);
 }
-async function issueSession(userId: string, req: Parameters<Parameters<typeof authRouter.post>[1]>[0], res: Parameters<Parameters<typeof authRouter.post>[1]>[1]) {
+async function issueSession(userId: string, req: Request, res: Response) {
   const token = createRefreshToken();
   await RefreshSession.create({
     user: userId, familyId: randomUUID(), tokenHash: hashRefreshToken(token),
