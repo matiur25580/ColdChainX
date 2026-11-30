@@ -19,7 +19,7 @@ ColdChainX is designed for pharmaceutical distributors, food logistics operators
 - Session-aware React sign-in, registration and organization workspace selection
 
 ## Local development
-Requirements: Node.js 20.18+ and MongoDB 7+.
+Requirements: Node.js 20.19+ and MongoDB 7+.
 
 ```bash
 cp .env.example .env
