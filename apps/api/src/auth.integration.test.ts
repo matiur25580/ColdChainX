@@ -158,6 +158,16 @@ describe("ColdChainX identity and tenant access", () => {
     expect(list.status).toBe(200);expect(list.body.data.items).toHaveLength(1);
     const event=await request(app).post(partnerRoot+`/partner-shipments/${id}/custody`).set("Authorization",`Bearer ${carrierToken}`).send({eventType:"pickup",occurredAt:"2027-01-01T10:00:00.000Z",location:"Origin bay",temperatureC:4});
     expect(event.status).toBe(201);
+    const reservedLot = await InventoryLot.findById(lot.body.data.lot._id);
+    expect(reservedLot?.reservedQuantity).toBe(50);
+    const statusRoot = root + `/shipments/${id}/status`;
+    expect((await request(app).patch(statusRoot).set(auth).send({status:"planned"})).status).toBe(200);
+    expect((await request(app).patch(statusRoot).set(auth).send({status:"ready"})).status).toBe(200);
+    expect((await request(app).patch(statusRoot).set(auth).send({status:"in_transit"})).status).toBe(200);
+    expect((await request(app).patch(statusRoot).set(auth).send({status:"delivered"})).status).toBe(200);
+    const consumedLot = await InventoryLot.findById(lot.body.data.lot._id);
+    expect(consumedLot?.quantity).toBe(150);
+    expect(consumedLot?.reservedQuantity).toBe(0);
     const custody=await request(app).get(root+`/shipments/${id}/custody`).set(auth);
     expect(custody.status).toBe(200);expect(custody.body.data.events).toHaveLength(1);
     expect(custody.body.data.events[0].actorOrganization._id).toBe(carrierOrg);
