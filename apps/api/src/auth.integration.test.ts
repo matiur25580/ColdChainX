@@ -10,6 +10,7 @@ import { RefreshSession } from "./models/refresh-session.js";
 import { Facility } from "./models/facility.js";
 import { Product } from "./models/product.js";
 import { InventoryLot } from "./models/inventory-lot.js";
+import { createAccessToken } from "./services/auth-tokens.js";
 
 const origin = env.CLIENT_ORIGIN;
 async function register(email: string, displayName: string) {
@@ -114,8 +115,8 @@ describe("ColdChainX identity and tenant access", () => {
   });
 
   it("enforces organization-level unique facility codes, product SKUs and lot identifiers", async () => {
-    const owner = await register("registry-unique@coldchain.example", "Registry Owner");
-    const token = owner.body.data.accessToken as string;
+    const owner = await User.create({ email: "registry-unique@coldchain.example", displayName: "Registry Owner", passwordHash: "test-only-hash" });
+    const token = createAccessToken(owner.id);
     const org = await request(app).post("/api/v1/organizations").set("Authorization", `Bearer ${token}`).send({ name: "Unique Inventory Organization" });
     const root = `/api/v1/organizations/${org.body.data.organization.id}`;
     const facilityPayload = { facilityCode: "FAC-1", name: "Main Warehouse", type: "warehouse" };
