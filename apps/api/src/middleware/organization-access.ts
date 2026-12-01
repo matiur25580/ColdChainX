@@ -5,14 +5,14 @@ import { Organization } from "../models/organization.js";
 import { ApiError } from "../utils/api-error.js";
 
 const permissions: Record<UtilityRole, string[]> = {
-  owner: ["organization:read", "members:read", "members:manage", "lots:manage", "lots:read", "products:manage", "products:read", "facilities:manage", "facilities:read"],
-  operations_administrator: ["organization:read", "members:read", "members:manage", "lots:manage", "lots:read", "products:manage", "products:read", "facilities:manage", "facilities:read"],
-  dispatcher: ["organization:read", "lots:read", "products:read", "facilities:read"],
-  warehouse_operator: ["organization:read", "lots:manage", "lots:read", "products:read", "facilities:manage", "facilities:read"],
-  carrier_user: ["organization:read"],
-  quality_reviewer: ["organization:read", "lots:manage", "lots:read", "products:read", "facilities:read"],
-  auditor: ["organization:read", "members:read", "lots:read", "products:read", "facilities:read"],
-  read_only_analyst: ["organization:read", "lots:read", "products:read", "facilities:read"]
+  owner: ["organization:read", "members:read", "members:manage", "lots:manage", "lots:read", "products:manage", "products:read", "facilities:manage", "facilities:read", "shipments:quality_review", "shipments:record_custody", "shipments:assign", "shipments:manage", "shipments:read"],
+  operations_administrator: ["organization:read", "members:read", "members:manage", "lots:manage", "lots:read", "products:manage", "products:read", "facilities:manage", "facilities:read", "shipments:quality_review", "shipments:record_custody", "shipments:assign", "shipments:manage", "shipments:read"],
+  dispatcher: ["organization:read", "lots:read", "products:read", "facilities:read", "shipments:record_custody", "shipments:assign", "shipments:manage", "shipments:read"],
+  warehouse_operator: ["organization:read", "lots:manage", "lots:read", "products:read", "facilities:manage", "facilities:read", "shipments:record_custody", "shipments:read"],
+  carrier_user: ["organization:read", "shipments:record_custody", "shipments:read"],
+  quality_reviewer: ["organization:read", "lots:manage", "lots:read", "products:read", "facilities:read", "shipments:quality_review", "shipments:record_custody", "shipments:read"],
+  auditor: ["organization:read", "members:read", "lots:read", "products:read", "facilities:read", "shipments:read"],
+  read_only_analyst: ["organization:read", "lots:read", "products:read", "facilities:read", "shipments:read"]
 };
 
 export function requireOrganizationPermission(permission: string) {
