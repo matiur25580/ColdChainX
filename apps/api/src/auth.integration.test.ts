@@ -137,9 +137,9 @@ describe("ColdChainX identity and tenant access", () => {
 
 
   it("grants a carrier scoped shipment access and appends custody events", async () => {
-    const shipper = await register("shipper-m4@coldchain.example", "Shipper Operator");
-    const carrier = await register("carrier-m4@coldchain.example", "Carrier Operator");
-    const shipperToken = shipper.body.data.accessToken as string, carrierToken = carrier.body.data.accessToken as string;
+    const shipperUser = await User.create({email:"shipper-m4@coldchain.example",displayName:"Shipper Operator",passwordHash:"test-only-hash"});
+    const carrierUser = await User.create({email:"carrier-m4@coldchain.example",displayName:"Carrier Operator",passwordHash:"test-only-hash"});
+    const shipperToken = createAccessToken(shipperUser.id), carrierToken = createAccessToken(carrierUser.id);
     const so = await request(app).post("/api/v1/organizations").set("Authorization", `Bearer ${shipperToken}`).send({name:"M4 Shipper"});
     const co = await request(app).post("/api/v1/organizations").set("Authorization", `Bearer ${carrierToken}`).send({name:"M4 Carrier"});
     const shipperOrg=so.body.data.organization.id as string, carrierOrg=co.body.data.organization.id as string;
@@ -174,8 +174,8 @@ describe("ColdChainX identity and tenant access", () => {
   });
 
   it("rejects invalid shipment transitions and partner custody after grant revocation", async () => {
-    const shipper=await register("shipper-transition@coldchain.example","Shipper"),carrier=await register("carrier-transition@coldchain.example","Carrier");
-    const st=shipper.body.data.accessToken as string,ct=carrier.body.data.accessToken as string;
+    const shipper=await User.create({email:"shipper-transition@coldchain.example",displayName:"Shipper",passwordHash:"test-only-hash"}),carrier=await User.create({email:"carrier-transition@coldchain.example",displayName:"Carrier",passwordHash:"test-only-hash"});
+    const st=createAccessToken(shipper.id),ct=createAccessToken(carrier.id);
     const so=await request(app).post("/api/v1/organizations").set("Authorization",`Bearer ${st}`).send({name:"Transition Shipper"});
     const co=await request(app).post("/api/v1/organizations").set("Authorization",`Bearer ${ct}`).send({name:"Transition Carrier"});
     const org=so.body.data.organization.id as string,partner=co.body.data.organization.id as string,root=`/api/v1/organizations/${org}`,auth={Authorization:`Bearer ${st}`};
