@@ -7,6 +7,9 @@ import { User } from "./models/user.js";
 import { Organization } from "./models/organization.js";
 import { Membership } from "./models/membership.js";
 import { RefreshSession } from "./models/refresh-session.js";
+import { Facility } from "./models/facility.js";
+import { Product } from "./models/product.js";
+import { InventoryLot } from "./models/inventory-lot.js";
 
 const origin = env.CLIENT_ORIGIN;
 async function register(email: string, displayName: string) {
@@ -22,7 +25,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await mongoose.connection.dropDatabase();
-  await Promise.all([User.syncIndexes(), Organization.syncIndexes(), Membership.syncIndexes(), RefreshSession.syncIndexes()]);
+  await Promise.all([User.syncIndexes(), Organization.syncIndexes(), Membership.syncIndexes(), RefreshSession.syncIndexes(), Facility.syncIndexes(), Product.syncIndexes(), InventoryLot.syncIndexes()]);
 });
 afterAll(async () => { await mongoose.disconnect(); });
 
@@ -82,4 +85,45 @@ describe("ColdChainX identity and tenant access", () => {
     expect(duplicate.status).toBe(409);
     expect(duplicate.body.error.code).toBe("EMAIL_EXISTS");
   });
+
+  it("isolates facilities, products and lots by tenant and validates cross-record ownership", async () => {
+    const owner = await register("registry-owner@coldchain.example", "Registry Owner");
+    const outsider = await register("registry-outsider@coldchain.example", "Outside Partner");
+    const ownerToken = owner.body.data.accessToken as string;
+    const outsiderToken = outsider.body.data.accessToken as string;
+    const org = await request(app).post("/api/v1/organizations").set("Authorization", `Bearer ${ownerToken}`).send({ name: "Northstar Distribution" });
+    const organizationId = org.body.data.organization.id as string;
+    const root = `/api/v1/organizations/${organizationId}`;
+    const facility = await request(app).post(root + "/facilities").set("Authorization", `Bearer ${ownerToken}`).send({ facilityCode: "WH-NORTH", name: "North Cold Store", type: "cold_storage", address: { city: "Kolkata", country: "IN" }, minTemperatureC: -25, maxTemperatureC: 8 });
+    expect(facility.status).toBe(201);
+    const invalidFacility = await request(app).post(root + "/facilities").set("Authorization", `Bearer ${ownerToken}`).send({ facilityCode: "WH-BAD", name: "Invalid Cold Store", type: "cold_storage", minTemperatureC: 8, maxTemperatureC: -25 });
+    expect(invalidFacility.status).toBe(400);
+    const product = await request(app).post(root + "/products").set("Authorization", `Bearer ${ownerToken}`).send({ sku: "VAX-001", name: "Temperature Controlled Vaccine", category: "vaccine", minStorageTempC: 2, maxStorageTempC: 8, unitOfMeasure: "DOSE" });
+    expect(product.status).toBe(201);
+    const lot = await request(app).post(root + "/lots").set("Authorization", `Bearer ${ownerToken}`).send({ productId: product.body.data.product._id, facilityId: facility.body.data.facility._id, lotNumber: "LOT-2026-01", expiryDate: "2027-12-31T00:00:00.000Z", quantity: 500, unitOfMeasure: "DOSE" });
+    expect(lot.status).toBe(201);
+    const foreign = await request(app).get(root + "/lots").set("Authorization", `Bearer ${outsiderToken}`);
+    expect(foreign.status).toBe(404);
+    const invalidReference = await request(app).post(root + "/lots").set("Authorization", `Bearer ${ownerToken}`).send({ productId: product.body.data.product._id, facilityId: new mongoose.Types.ObjectId().toString(), lotNumber: "LOT-FOREIGN", expiryDate: "2027-12-31T00:00:00.000Z", quantity: 1, unitOfMeasure: "DOSE" });
+    expect(invalidReference.status).toBe(400);
+    const unitMismatch = await request(app).post(root + "/lots").set("Authorization", `Bearer ${ownerToken}`).send({ productId: product.body.data.product._id, facilityId: facility.body.data.facility._id, lotNumber: "LOT-UNIT", expiryDate: "2027-12-31T00:00:00.000Z", quantity: 1, unitOfMeasure: "BOX" });
+    expect(unitMismatch.status).toBe(400);
+    const listed = await request(app).get(root + "/lots").set("Authorization", `Bearer ${ownerToken}`);
+    expect(listed.status).toBe(200);
+    expect(listed.body.data.items).toHaveLength(1);
+  });
+
+  it("enforces organization-level unique facility codes, product SKUs and lot identifiers", async () => {
+    const owner = await register("registry-unique@coldchain.example", "Registry Owner");
+    const token = owner.body.data.accessToken as string;
+    const org = await request(app).post("/api/v1/organizations").set("Authorization", `Bearer ${token}`).send({ name: "Unique Inventory Organization" });
+    const root = `/api/v1/organizations/${org.body.data.organization.id}`;
+    const facilityPayload = { facilityCode: "FAC-1", name: "Main Warehouse", type: "warehouse" };
+    expect((await request(app).post(root + "/facilities").set("Authorization", `Bearer ${token}`).send(facilityPayload)).status).toBe(201);
+    expect((await request(app).post(root + "/facilities").set("Authorization", `Bearer ${token}`).send({ ...facilityPayload, name: "Duplicate Warehouse" })).status).toBe(409);
+    const productPayload = { sku: "SKU-1", name: "Nutrition Product", category: "food", minStorageTempC: 2, maxStorageTempC: 8, unitOfMeasure: "KG" };
+    expect((await request(app).post(root + "/products").set("Authorization", `Bearer ${token}`).send(productPayload)).status).toBe(201);
+    expect((await request(app).post(root + "/products").set("Authorization", `Bearer ${token}`).send({ ...productPayload, name: "Duplicate SKU" })).status).toBe(409);
+  });
+
 });
