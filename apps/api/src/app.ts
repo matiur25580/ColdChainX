@@ -5,6 +5,7 @@ import { env } from "./config/env.js";
 import { healthRouter } from "./routes/health.js";
 import { authRouter } from "./routes/auth.js";
 import { organizationRouter } from "./routes/organizations.js";
+import { registryRouter } from "./routes/registry.js";
 import { notFound } from "./middleware/not-found.js";
 import { errorHandler } from "./middleware/error-handler.js";
 
@@ -17,5 +18,6 @@ app.get("/api/v1", (_req, res) => res.json({ data: { name: "ColdChainX API", ver
 app.use("/api/v1/health", healthRouter);
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/organizations", organizationRouter);
+app.use("/api/v1/organizations", registryRouter);
 app.use(notFound);
 app.use(errorHandler);
