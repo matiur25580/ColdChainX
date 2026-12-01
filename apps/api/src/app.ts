@@ -6,6 +6,7 @@ import { healthRouter } from "./routes/health.js";
 import { authRouter } from "./routes/auth.js";
 import { organizationRouter } from "./routes/organizations.js";
 import { registryRouter } from "./routes/registry.js";
+import { shipmentRouter } from "./routes/shipments.js";
 import { notFound } from "./middleware/not-found.js";
 import { errorHandler } from "./middleware/error-handler.js";
 
@@ -19,5 +20,6 @@ app.use("/api/v1/health", healthRouter);
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/organizations", organizationRouter);
 app.use("/api/v1/organizations", registryRouter);
+app.use("/api/v1/organizations", shipmentRouter);
 app.use(notFound);
 app.use(errorHandler);
