@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import ColdChainRegistry from "./ColdChainRegistry.js";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:4000/api/v1";
 type User = { id: string; email: string; displayName: string };
@@ -115,7 +116,7 @@ export default function App() {
       <p className="section-label">WORKSPACE</p>
       <div className="sidebar-item active">Overview</div>
       <div className="sidebar-item muted-item">Shipments <small>Next milestone</small></div>
-      <div className="sidebar-item muted-item">Facilities <small>Next milestone</small></div>
+      <a className="sidebar-item" href="#registry">Facilities & inventory <small>Registry</small></a>
       <div className="sidebar-item muted-item">Temperature & quality <small>Next milestone</small></div>
       <div className="side-bottom"><span className="avatar">{session.user.displayName.slice(0, 1).toUpperCase()}</span><span>{session.user.displayName}<small>{session.user.email}</small></span><button className="signout" onClick={signOut}>Sign out</button></div>
     </aside>
@@ -142,8 +143,10 @@ export default function App() {
         <div><p className="eyebrow">GET STARTED</p><h2>Create an organization</h2><p className="muted">Set up a shipper, carrier, warehouse or quality-team workspace. You will become its owner.</p></div>
         <form className="create-form" onSubmit={createOrganization}><input value={organizationName} onChange={e => setOrganizationName(e.target.value)} placeholder="Organization name" minLength={2} maxLength={120} required /><button disabled={busy}>Create workspace</button></form>
       </section>
+      {selected && accessToken && selected.role !== "carrier_user" && <ColdChainRegistry token={accessToken} organizationId={selected.organization._id} role={selected.role} />}
       <div className="cards">
         <article><label>Shipment registry</label><strong>Not enabled</strong><small>Introduced after tenant identity and partner permissions are established.</small></article>
+        <article><label>Facility & lot registry</label><strong>Enabled</strong><small>Tenant-scoped facilities, product requirements and inventory lots.</small></article>
         <article><label>Sensor connectivity</label><strong>Not connected</strong><small>No live temperature devices or telemetry are connected.</small></article>
         <article><label>Quality decisions</label><strong>Not enabled</strong><small>Release and quarantine workflows require a later validated milestone.</small></article>
       </div>

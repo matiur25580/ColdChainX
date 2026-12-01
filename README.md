@@ -62,3 +62,15 @@ Production must set a unique `JWT_SECRET` (at least 32 characters) and `COOKIE_S
 Roles: owner, operations administrator, dispatcher, warehouse operator, carrier user, quality reviewer, auditor and read-only analyst. Membership grants access only to the organization itself. There is no implicit shipment or partner data visibility; explicit shipment-level partner grants and quality action permissions belong to later domain milestones.
 
 Member addition currently requires an existing active account; email invitation delivery is not implemented. SSO, MFA, owner transfer, shipment/lot registry, facility and product registry, live sensor ingestion, automated temperature excursion decisions, quarantine/release execution and regulatory certification are out of scope. No real shipment, device or regulated product data is included.
+
+## Milestone 3 — Facility, product & inventory-lot registry
+
+- Tenant-scoped facility records for warehouses, cold stores, distribution centers, manufacturers, pharmacies and carrier depots.
+- Facility capability metadata includes structured location, timezone and supported temperature range in Celsius.
+- Product catalog entries define category, SKU, storage-temperature minimum/maximum, unit of measure and handling instructions.
+- Inventory lots capture product, facility, lot number, expiry/manufacture dates, quantity, unit and released/quarantined/expired/depleted state.
+- Organization-level unique indexes protect facility codes, product SKUs and product/lot identifiers.
+- Lot creation verifies active same-tenant product/facility references and matching units of measure.
+- Role permissions separate dispatcher read access, warehouse facility/lot management, quality lot controls and auditor read-only access.
+
+See [Milestone 3 registry documentation](docs/milestone-3-facility-product-lot-registry.md). Shipment lifecycle, partner-specific shipment access, chain-of-custody and sensor ingestion are later milestones.
