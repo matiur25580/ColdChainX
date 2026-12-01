@@ -2,13 +2,13 @@ import mongoose,{Schema,Types} from "mongoose";
 export const lotStatuses=["released","quarantined","expired","depleted"] as const;
 export interface InventoryLotDocument extends mongoose.Document {
  organization:Types.ObjectId;product:Types.ObjectId;facility:Types.ObjectId;lotNumber:string;manufacturedAt?:Date;expiryDate:Date;
- quantity:number;unitOfMeasure:string;status:typeof lotStatuses[number];notes?:string;
+ quantity:number;reservedQuantity:number;unitOfMeasure:string;status:typeof lotStatuses[number];notes?:string;
 }
 const lotSchema=new Schema<InventoryLotDocument>({
  organization:{type:Schema.Types.ObjectId,ref:"Organization",required:true,index:true},
  product:{type:Schema.Types.ObjectId,ref:"Product",required:true},facility:{type:Schema.Types.ObjectId,ref:"Facility",required:true},
  lotNumber:{type:String,required:true,trim:true,uppercase:true,maxlength:60},manufacturedAt:{type:Date},expiryDate:{type:Date,required:true},
- quantity:{type:Number,required:true,min:0},unitOfMeasure:{type:String,required:true,trim:true,uppercase:true,maxlength:24},
+ quantity:{type:Number,required:true,min:0},reservedQuantity:{type:Number,default:0,min:0},unitOfMeasure:{type:String,required:true,trim:true,uppercase:true,maxlength:24},
  status:{type:String,enum:lotStatuses,default:"released",required:true},notes:{type:String,trim:true,maxlength:2000}
 },{timestamps:true});
 lotSchema.index({organization:1,product:1,lotNumber:1},{unique:true});
