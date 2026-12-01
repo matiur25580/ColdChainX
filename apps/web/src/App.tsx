@@ -143,7 +143,7 @@ export default function App() {
         <div><p className="eyebrow">GET STARTED</p><h2>Create an organization</h2><p className="muted">Set up a shipper, carrier, warehouse or quality-team workspace. You will become its owner.</p></div>
         <form className="create-form" onSubmit={createOrganization}><input value={organizationName} onChange={e => setOrganizationName(e.target.value)} placeholder="Organization name" minLength={2} maxLength={120} required /><button disabled={busy}>Create workspace</button></form>
       </section>
-      {selected && accessToken && <ColdChainRegistry token={accessToken} organizationId={selected.organization._id} role={selected.role} />}
+      {selected && accessToken && selected.role !== "carrier_user" && <ColdChainRegistry token={accessToken} organizationId={selected.organization._id} role={selected.role} />}
       <div className="cards">
         <article><label>Shipment registry</label><strong>Not enabled</strong><small>Introduced after tenant identity and partner permissions are established.</small></article>
         <article><label>Facility & lot registry</label><strong>Enabled</strong><small>Tenant-scoped facilities, product requirements and inventory lots.</small></article>
