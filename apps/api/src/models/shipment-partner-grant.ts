@@ -1,0 +1,6 @@
+import mongoose,{Schema,Types} from "mongoose";
+export const shipmentPartnerPermissions=["shipment:read","custody:record"] as const;
+export interface ShipmentPartnerGrantDocument extends mongoose.Document {organization:Types.ObjectId;shipment:Types.ObjectId;partnerOrganization:Types.ObjectId;permissions:typeof shipmentPartnerPermissions[number][];status:"active"|"revoked";grantedBy:Types.ObjectId;revokedAt?:Date;}
+const schema=new Schema<ShipmentPartnerGrantDocument>({organization:{type:Schema.Types.ObjectId,ref:"Organization",required:true},shipment:{type:Schema.Types.ObjectId,ref:"Shipment",required:true},partnerOrganization:{type:Schema.Types.ObjectId,ref:"Organization",required:true},permissions:{type:[String],enum:shipmentPartnerPermissions,required:true},status:{type:String,enum:["active","revoked"],default:"active",required:true},grantedBy:{type:Schema.Types.ObjectId,ref:"User",required:true},revokedAt:Date},{timestamps:true});
+schema.index({shipment:1,partnerOrganization:1},{unique:true});schema.index({partnerOrganization:1,status:1});
+export const ShipmentPartnerGrant=mongoose.models.ShipmentPartnerGrant as mongoose.Model<ShipmentPartnerGrantDocument>||mongoose.model<ShipmentPartnerGrantDocument>("ShipmentPartnerGrant",schema);
