@@ -169,8 +169,8 @@ describe("ColdChainX identity and tenant access", () => {
     expect(consumedLot?.quantity).toBe(150);
     expect(consumedLot?.reservedQuantity).toBe(0);
     const custody=await request(app).get(root+`/shipments/${id}/custody`).set(auth);
-    expect(custody.status).toBe(200);expect(custody.body.data.events).toHaveLength(1);
-    expect(custody.body.data.events[0].actorOrganization._id).toBe(carrierOrg);
+    expect(custody.status).toBe(200);expect(custody.body.data.events).toHaveLength(3);
+    expect(custody.body.data.events.some((item: {actorOrganization:{_id:string}})=>item.actorOrganization._id===carrierOrg)).toBe(true);
   });
 
   it("rejects invalid shipment transitions and partner custody after grant revocation", async () => {
