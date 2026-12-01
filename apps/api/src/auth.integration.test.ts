@@ -119,11 +119,16 @@ describe("ColdChainX identity and tenant access", () => {
     const org = await request(app).post("/api/v1/organizations").set("Authorization", `Bearer ${token}`).send({ name: "Unique Inventory Organization" });
     const root = `/api/v1/organizations/${org.body.data.organization.id}`;
     const facilityPayload = { facilityCode: "FAC-1", name: "Main Warehouse", type: "warehouse" };
-    expect((await request(app).post(root + "/facilities").set("Authorization", `Bearer ${token}`).send(facilityPayload)).status).toBe(201);
+    const facility = await request(app).post(root + "/facilities").set("Authorization", `Bearer ${token}`).send(facilityPayload);
+    expect(facility.status).toBe(201);
     expect((await request(app).post(root + "/facilities").set("Authorization", `Bearer ${token}`).send({ ...facilityPayload, name: "Duplicate Warehouse" })).status).toBe(409);
     const productPayload = { sku: "SKU-1", name: "Nutrition Product", category: "food", minStorageTempC: 2, maxStorageTempC: 8, unitOfMeasure: "KG" };
-    expect((await request(app).post(root + "/products").set("Authorization", `Bearer ${token}`).send(productPayload)).status).toBe(201);
+    const product = await request(app).post(root + "/products").set("Authorization", `Bearer ${token}`).send(productPayload);
+    expect(product.status).toBe(201);
     expect((await request(app).post(root + "/products").set("Authorization", `Bearer ${token}`).send({ ...productPayload, name: "Duplicate SKU" })).status).toBe(409);
+    const lotPayload = { productId: product.body.data.product._id, facilityId: facility.body.data.facility._id, lotNumber: "LOT-UNIQUE-1", expiryDate: "2027-12-31T00:00:00.000Z", quantity: 50, unitOfMeasure: "KG" };
+    expect((await request(app).post(root + "/lots").set("Authorization", `Bearer ${token}`).send(lotPayload)).status).toBe(201);
+    expect((await request(app).post(root + "/lots").set("Authorization", `Bearer ${token}`).send(lotPayload)).status).toBe(409);
   });
 
 });
