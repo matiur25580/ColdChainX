@@ -11,6 +11,9 @@ import { Facility } from "./models/facility.js";
 import { Product } from "./models/product.js";
 import { InventoryLot } from "./models/inventory-lot.js";
 import { createAccessToken } from "./services/auth-tokens.js";
+import { Shipment } from "./models/shipment.js";
+import { ShipmentPartnerGrant } from "./models/shipment-partner-grant.js";
+import { ShipmentCustodyEvent } from "./models/shipment-custody-event.js";
 
 const origin = env.CLIENT_ORIGIN;
 async function register(email: string, displayName: string) {
@@ -26,7 +29,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await mongoose.connection.dropDatabase();
-  await Promise.all([User.syncIndexes(), Organization.syncIndexes(), Membership.syncIndexes(), RefreshSession.syncIndexes(), Facility.syncIndexes(), Product.syncIndexes(), InventoryLot.syncIndexes()]);
+  await Promise.all([User.syncIndexes(), Organization.syncIndexes(), Membership.syncIndexes(), RefreshSession.syncIndexes(), Facility.syncIndexes(), Product.syncIndexes(), InventoryLot.syncIndexes(), Shipment.syncIndexes(), ShipmentPartnerGrant.syncIndexes(), ShipmentCustodyEvent.syncIndexes()]);
 });
 afterAll(async () => { await mongoose.disconnect(); });
 
@@ -130,6 +133,63 @@ describe("ColdChainX identity and tenant access", () => {
     const lotPayload = { productId: product.body.data.product._id, facilityId: facility.body.data.facility._id, lotNumber: "LOT-UNIQUE-1", expiryDate: "2027-12-31T00:00:00.000Z", quantity: 50, unitOfMeasure: "KG" };
     expect((await request(app).post(root + "/lots").set("Authorization", `Bearer ${token}`).send(lotPayload)).status).toBe(201);
     expect((await request(app).post(root + "/lots").set("Authorization", `Bearer ${token}`).send(lotPayload)).status).toBe(409);
+  });
+
+
+  it("grants a carrier scoped shipment access and appends custody events", async () => {
+    const shipperUser = await User.create({email:"shipper-m4@coldchain.example",displayName:"Shipper Operator",passwordHash:"test-only-hash"});
+    const carrierUser = await User.create({email:"carrier-m4@coldchain.example",displayName:"Carrier Operator",passwordHash:"test-only-hash"});
+    const shipperToken = createAccessToken(shipperUser.id), carrierToken = createAccessToken(carrierUser.id);
+    const so = await request(app).post("/api/v1/organizations").set("Authorization", `Bearer ${shipperToken}`).send({name:"M4 Shipper"});
+    const co = await request(app).post("/api/v1/organizations").set("Authorization", `Bearer ${carrierToken}`).send({name:"M4 Carrier"});
+    const shipperOrg=so.body.data.organization.id as string, carrierOrg=co.body.data.organization.id as string;
+    const root=`/api/v1/organizations/${shipperOrg}`, auth={Authorization:`Bearer ${shipperToken}`};
+    const origin=await request(app).post(root+"/facilities").set(auth).send({facilityCode:"M4-ORIGIN",name:"Origin Store",type:"cold_storage"});
+    const dest=await request(app).post(root+"/facilities").set(auth).send({facilityCode:"M4-DEST",name:"Destination",type:"warehouse"});
+    const product=await request(app).post(root+"/products").set(auth).send({sku:"M4-VAX",name:"Vaccine",category:"vaccine",minStorageTempC:2,maxStorageTempC:8,unitOfMeasure:"DOSE"});
+    const lot=await request(app).post(root+"/lots").set(auth).send({productId:product.body.data.product._id,facilityId:origin.body.data.facility._id,lotNumber:"M4-LOT",expiryDate:"2028-12-31T00:00:00.000Z",quantity:200,unitOfMeasure:"DOSE"});
+    const created=await request(app).post(root+"/shipments").set(auth).send({reference:"M4-SHIP",productId:product.body.data.product._id,lotId:lot.body.data.lot._id,originFacilityId:origin.body.data.facility._id,destinationFacilityId:dest.body.data.facility._id,quantity:50,plannedPickupAt:"2027-01-01T09:00:00.000Z",expectedDeliveryAt:"2027-01-02T09:00:00.000Z",temperatureMinC:2,temperatureMaxC:8});
+    expect(created.status).toBe(201);
+    const id=created.body.data.shipment._id as string;
+    const grant=await request(app).post(root+`/shipments/${id}/partners`).set(auth).send({partnerOrganizationId:carrierOrg,permissions:["shipment:read","custody:record"]});
+    expect(grant.status).toBe(201);
+    const partnerRoot=`/api/v1/organizations/${carrierOrg}`;
+    const list=await request(app).get(partnerRoot+"/partner-shipments").set("Authorization",`Bearer ${carrierToken}`);
+    expect(list.status).toBe(200);expect(list.body.data.items).toHaveLength(1);
+    const event=await request(app).post(partnerRoot+`/partner-shipments/${id}/custody`).set("Authorization",`Bearer ${carrierToken}`).send({eventType:"pickup",occurredAt:"2027-01-01T10:00:00.000Z",location:"Origin bay",temperatureC:4});
+    expect(event.status).toBe(201);
+    const reservedLot = await InventoryLot.findById(lot.body.data.lot._id);
+    expect(reservedLot?.reservedQuantity).toBe(50);
+    const statusRoot = root + `/shipments/${id}/status`;
+    expect((await request(app).patch(statusRoot).set(auth).send({status:"planned"})).status).toBe(200);
+    expect((await request(app).patch(statusRoot).set(auth).send({status:"ready"})).status).toBe(200);
+    expect((await request(app).patch(statusRoot).set(auth).send({status:"in_transit"})).status).toBe(200);
+    expect((await request(app).patch(statusRoot).set(auth).send({status:"delivered"})).status).toBe(200);
+    const consumedLot = await InventoryLot.findById(lot.body.data.lot._id);
+    expect(consumedLot?.quantity).toBe(150);
+    expect(consumedLot?.reservedQuantity).toBe(0);
+    const custody=await request(app).get(root+`/shipments/${id}/custody`).set(auth);
+    expect(custody.status).toBe(200);expect(custody.body.data.events).toHaveLength(3);
+    expect(custody.body.data.events.some((item: {actorOrganization:{_id:string}})=>item.actorOrganization._id===carrierOrg)).toBe(true);
+  });
+
+  it("rejects invalid shipment transitions and partner custody after grant revocation", async () => {
+    const shipper=await User.create({email:"shipper-transition@coldchain.example",displayName:"Shipper",passwordHash:"test-only-hash"}),carrier=await User.create({email:"carrier-transition@coldchain.example",displayName:"Carrier",passwordHash:"test-only-hash"});
+    const st=createAccessToken(shipper.id),ct=createAccessToken(carrier.id);
+    const so=await request(app).post("/api/v1/organizations").set("Authorization",`Bearer ${st}`).send({name:"Transition Shipper"});
+    const co=await request(app).post("/api/v1/organizations").set("Authorization",`Bearer ${ct}`).send({name:"Transition Carrier"});
+    const org=so.body.data.organization.id as string,partner=co.body.data.organization.id as string,root=`/api/v1/organizations/${org}`,auth={Authorization:`Bearer ${st}`};
+    const a=await request(app).post(root+"/facilities").set(auth).send({facilityCode:"TR-A",name:"Origin",type:"warehouse"});
+    const b=await request(app).post(root+"/facilities").set(auth).send({facilityCode:"TR-B",name:"Destination",type:"warehouse"});
+    const p=await request(app).post(root+"/products").set(auth).send({sku:"TR-SKU",name:"Food",category:"food",minStorageTempC:1,maxStorageTempC:5,unitOfMeasure:"KG"});
+    const l=await request(app).post(root+"/lots").set(auth).send({productId:p.body.data.product._id,facilityId:a.body.data.facility._id,lotNumber:"TR-LOT",expiryDate:"2028-12-31T00:00:00.000Z",quantity:10,unitOfMeasure:"KG"});
+    const s=await request(app).post(root+"/shipments").set(auth).send({reference:"TR-SHIP",productId:p.body.data.product._id,lotId:l.body.data.lot._id,originFacilityId:a.body.data.facility._id,destinationFacilityId:b.body.data.facility._id,quantity:2,plannedPickupAt:"2027-02-01T09:00:00.000Z",expectedDeliveryAt:"2027-02-02T09:00:00.000Z",temperatureMinC:1,temperatureMaxC:5});
+    const id=s.body.data.shipment._id as string;
+    expect((await request(app).patch(root+`/shipments/${id}/status`).set(auth).send({status:"in_transit"})).status).toBe(409);
+    expect((await request(app).post(root+`/shipments/${id}/partners`).set(auth).send({partnerOrganizationId:partner,permissions:["shipment:read","custody:record"]})).status).toBe(201);
+    expect((await request(app).patch(root+`/shipments/${id}/partners/${partner}`).set(auth).send({})).status).toBe(200);
+    const denied=await request(app).post(`/api/v1/organizations/${partner}/partner-shipments/${id}/custody`).set("Authorization",`Bearer ${ct}`).send({eventType:"pickup",occurredAt:"2027-02-01T10:00:00.000Z"});
+    expect(denied.status).toBe(404);
   });
 
 });

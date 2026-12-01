@@ -59,9 +59,9 @@ CI provisions MongoDB and runs dependency audit, TypeScript checks, API and Mong
 Production must set a unique `JWT_SECRET` (at least 32 characters) and `COOKIE_SECURE=true`, serve the API over HTTPS, and set `CLIENT_ORIGIN` to the exact trusted frontend origin. Do not commit real secrets. Access tokens are held in frontend memory; refresh tokens are HttpOnly cookies and are never stored in localStorage.
 
 ## Roles and product boundaries
-Roles: owner, operations administrator, dispatcher, warehouse operator, carrier user, quality reviewer, auditor and read-only analyst. Membership grants access only to the organization itself. There is no implicit shipment or partner data visibility; explicit shipment-level partner grants and quality action permissions belong to later domain milestones.
+Roles: owner, operations administrator, dispatcher, warehouse operator, carrier user, quality reviewer, auditor and read-only analyst. Membership grants access only to the organization itself. Shipment visibility is not implicit: partner organizations receive only shipment-specific read/custody permissions explicitly granted by the shipper.
 
-Member addition currently requires an existing active account; email invitation delivery is not implemented. SSO, MFA, owner transfer, shipment/lot registry, facility and product registry, live sensor ingestion, automated temperature excursion decisions, quarantine/release execution and regulatory certification are out of scope. No real shipment, device or regulated product data is included.
+Member addition currently requires an existing active account; email invitation delivery is not implemented. SSO, MFA, owner transfer, live sensor ingestion, automated temperature excursion decisions, quarantine/release automation and regulatory certification remain out of scope. No real shipment, device or regulated product data is included.
 
 ## Milestone 3 — Facility, product & inventory-lot registry
 
@@ -74,3 +74,15 @@ Member addition currently requires an existing active account; email invitation 
 - Role permissions separate dispatcher read access, warehouse facility/lot management, quality lot controls and auditor read-only access.
 
 See [Milestone 3 registry documentation](docs/milestone-3-facility-product-lot-registry.md). Shipment lifecycle, partner-specific shipment access, chain-of-custody and sensor ingestion are later milestones.
+
+## Milestone 4 — Shipment lifecycle, partner grants & custody
+
+- Create tenant-owned shipments from active product, released lot and same-organization origin/destination facilities.
+- Validate shipment temperature envelope against product storage requirements and reserve lot quantity atomically.
+- Enforce controlled lifecycle transitions: draft → planned → ready → in transit → delivered, with cancellation before transit.
+- Explicit per-shipment partner grants provide only shipment read and/or custody-record permissions; grants are revocable.
+- Append-only custody events capture event type, timestamp, location, observed temperature, actor user and actor organization.
+- Authorized carrier users can see only shipments granted to their organization and can append custody events only when granted.
+- Cancellation releases reserved lot quantity; delivery consumes reserved stock.
+
+See [Milestone 4 documentation](docs/milestone-4-shipment-lifecycle-partner-custody.md). GPS, live sensor telemetry and automated temperature-excursion handling are not included.
