@@ -7,10 +7,15 @@ services:
   api:
     build: { context: ., dockerfile: apps/api/Dockerfile }
     environment:
-      NODE_ENV: production
+      NODE_ENV: development
       PORT: 4000
       MONGODB_URI: mongodb://mongo:27017/coldchainx
       CLIENT_ORIGIN: http://localhost:5173
+      JWT_SECRET: coldchainx-local-development-secret-change-me
+      JWT_ISSUER: coldchainx-api
+      JWT_AUDIENCE: coldchainx-web
+      REFRESH_TOKEN_TTL_DAYS: 30
+      COOKIE_SECURE: "false"
     ports: ["4000:4000"]
     depends_on: [mongo]
   web:

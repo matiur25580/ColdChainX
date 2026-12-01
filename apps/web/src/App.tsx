@@ -1,1 +1,153 @@
-const cards=[{name:"Active shipments",value:"—",detail:"Shipment registry is planned for a later milestone"},{name:"Temperature excursions",value:"—",detail:"No sensor feeds or excursion records connected"},{name:"Pending quality reviews",value:"—",detail:"Quality decision workflow is not enabled"}];export default function App(){return <main className="layout"><aside className="sidebar"><div className="brand"><span className="logo">C</span>ColdChainX</div><p className="section-label">OPERATIONS</p><a className="active">Overview</a><a>Shipments <small>Planned</small></a><a>Facilities <small>Planned</small></a><a>Temperature & quality <small>Planned</small></a><a>Traceability <small>Planned</small></a><div className="side-bottom">● Foundation environment</div></aside><section className="main"><header><span>Cold-chain control workspace</span><b>DEVELOPMENT</b></header><div className="hero"><p>CONNECTED COLD-CHAIN OPERATIONS</p><h1>Protect every shipment.<br/>Preserve every handoff.</h1><span>One operational workspace for temperature-sensitive logistics, custody visibility and quality coordination.</span></div><div className="callout"><strong>Foundation preview</strong><span>Live shipment, sensor and quality data are not connected in this milestone.</span></div><div className="cards">{cards.map(c=><article key={c.name}><label>{c.name}</label><strong>{c.value}</strong><small>{c.detail}</small></article>)}</div><section className="roadmap"><div><p>PLATFORM ROADMAP</p><h2>Build a verifiable cold-chain record</h2><span>Milestones establish the platform in dependency order, from secure foundations to traceable logistics operations.</span></div><ol><li><b>01</b><div><strong>Enterprise foundation</strong><small>Monorepo, API conventions and CI</small></div><em>In progress</em></li><li><b>02</b><div><strong>Identity & partner access</strong><small>Tenant memberships and scoped permissions</small></div><em>Planned</em></li><li><b>03</b><div><strong>Logistics registry</strong><small>Facilities, products, batches and shipments</small></div><em>Planned</em></li></ol></section><footer>ColdChainX · Temperature-controlled logistics & traceability</footer></section></main>}
+import { useEffect, useMemo, useState } from "react";
+
+const API = import.meta.env.VITE_API_URL || "http://localhost:4000/api/v1";
+type User = { id: string; email: string; displayName: string };
+type Organization = { _id: string; name: string; slug: string; status: string };
+type Membership = { _id: string; organization: Organization; role: string; status: string };
+type Session = { user: User; memberships: Membership[] };
+let accessToken: string | null = null;
+
+async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.body) headers.set("Content-Type", "application/json");
+  if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+  const response = await fetch(`${API}${path}`, { ...init, headers, credentials: "include" });
+  if (response.status === 204) return undefined as T;
+  const payload = await response.json();
+  if (!response.ok) throw new Error(payload.error?.message ?? "Request failed");
+  return payload.data as T;
+}
+
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [selectedId, setSelectedId] = useState("");
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [organizationName, setOrganizationName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const selected = useMemo(() => session?.memberships.find(item => item.organization?._id === selectedId), [session, selectedId]);
+
+  async function loadProfile() {
+    const profile = await api<Session>("/auth/me");
+    setSession(profile);
+    setSelectedId(current => current || profile.memberships[0]?.organization?._id || "");
+  }
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const refreshed = await api<{ accessToken: string }>("/auth/refresh", { method: "POST" });
+        accessToken = refreshed.accessToken;
+        const profile = await api<Session>("/auth/me");
+        if (active) {
+          setSession(profile);
+          setSelectedId(profile.memberships[0]?.organization?._id || "");
+        }
+      } catch {
+        accessToken = null;
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+
+  async function submitAuth(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const path = mode === "register" ? "/auth/register" : "/auth/login";
+      const result = await api<{ accessToken: string; user: User }>(path, {
+        method: "POST", body: JSON.stringify(mode === "register" ? { email, password, displayName } : { email, password })
+      });
+      accessToken = result.accessToken;
+      await loadProfile();
+      setPassword("");
+      setNotice(mode === "register" ? "Account created. Create or join an organization workspace." : "Signed in successfully.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to authenticate"); }
+    finally { setBusy(false); }
+  }
+
+  async function createOrganization(event: React.FormEvent) {
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    try {
+      await api("/organizations", { method: "POST", body: JSON.stringify({ name: organizationName }) });
+      await loadProfile();
+      setOrganizationName("");
+      setNotice("Organization workspace created.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to create workspace"); }
+    finally { setBusy(false); }
+  }
+
+  async function signOut() {
+    try { await api("/auth/logout", { method: "POST" }); }
+    finally { accessToken = null; setSession(null); setSelectedId(""); setNotice("Signed out."); }
+  }
+
+  if (!session) {
+    return <main className="auth-shell">
+      <section className="auth-panel">
+        <div className="brand"><span className="logo">C</span><span>ColdChainX</span></div>
+        <p className="eyebrow">SECURE PARTNER WORKSPACE</p>
+        <h1>{mode === "login" ? "Welcome back." : "Create your account."}</h1>
+        <p className="muted">Identity and organization access for temperature-controlled logistics teams.</p>
+        <form onSubmit={submitAuth} className="auth-form">
+          {mode === "register" && <label>Full name<input value={displayName} onChange={e => setDisplayName(e.target.value)} minLength={2} maxLength={100} required autoComplete="name" /></label>}
+          <label>Work email<input type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" /></label>
+          <label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} minLength={mode === "register" ? 12 : 1} required autoComplete={mode === "register" ? "new-password" : "current-password"} /></label>
+          {mode === "register" && <small>Use at least 12 characters.</small>}
+          {error && <p className="error" role="alert">{error}</p>}
+          <button disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}</button>
+        </form>
+        <p className="switch-mode">{mode === "login" ? "New to ColdChainX?" : "Already registered?"} <button className="text-button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}> {mode === "login" ? "Create account" : "Sign in"}</button></p>
+        <p className="security-note">Refresh credentials are stored in an HttpOnly cookie. Access tokens remain in memory only.</p>
+      </section>
+    </main>;
+  }
+
+  return <main className="layout">
+    <aside className="sidebar">
+      <div className="brand"><span className="logo">C</span>ColdChainX</div>
+      <p className="section-label">WORKSPACE</p>
+      <div className="sidebar-item active">Overview</div>
+      <div className="sidebar-item muted-item">Shipments <small>Next milestone</small></div>
+      <div className="sidebar-item muted-item">Facilities <small>Next milestone</small></div>
+      <div className="sidebar-item muted-item">Temperature & quality <small>Next milestone</small></div>
+      <div className="side-bottom"><span className="avatar">{session.user.displayName.slice(0, 1).toUpperCase()}</span><span>{session.user.displayName}<small>{session.user.email}</small></span><button className="signout" onClick={signOut}>Sign out</button></div>
+    </aside>
+    <section className="main">
+      <header><span>Partner operations workspace</span><b>IDENTITY ENABLED</b></header>
+      <div className="hero">
+        <p className="eyebrow">COLD-CHAIN OPERATIONS</p>
+        <h1>Protect every shipment.<br />Preserve every handoff.</h1>
+        <span>Welcome, {session.user.displayName}. Your access is determined by active organization membership.</span>
+      </div>
+      {notice && <p className="notice" role="status">{notice}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+      <section className="workspace-card">
+        <div><p className="eyebrow">YOUR ORGANIZATIONS</p><h2>Partner workspaces</h2><p className="muted">Switch between organizations you actively belong to. Membership roles are resolved by the API.</p></div>
+        {session.memberships.length > 0 ? <div className="workspace-controls">
+          <select value={selectedId} onChange={e => setSelectedId(e.target.value)} aria-label="Select organization">
+            {session.memberships.map(item => <option key={item._id} value={item.organization._id}>{item.organization.name}</option>)}
+          </select>
+          {selected && <div className="role-chip">{selected.role.replaceAll("_", " ")}</div>}
+        </div> : <p className="empty-state">You are not a member of an organization yet. Create a workspace or ask an organization owner to add your existing account.</p>}
+        {selected && <div className="org-detail"><strong>{selected.organization.name}</strong><span>Organization slug: {selected.organization.slug}</span><span>Membership status: {selected.status}</span></div>}
+      </section>
+      <section className="workspace-card create-card">
+        <div><p className="eyebrow">GET STARTED</p><h2>Create an organization</h2><p className="muted">Set up a shipper, carrier, warehouse or quality-team workspace. You will become its owner.</p></div>
+        <form className="create-form" onSubmit={createOrganization}><input value={organizationName} onChange={e => setOrganizationName(e.target.value)} placeholder="Organization name" minLength={2} maxLength={120} required /><button disabled={busy}>Create workspace</button></form>
+      </section>
+      <div className="cards">
+        <article><label>Shipment registry</label><strong>Not enabled</strong><small>Introduced after tenant identity and partner permissions are established.</small></article>
+        <article><label>Sensor connectivity</label><strong>Not connected</strong><small>No live temperature devices or telemetry are connected.</small></article>
+        <article><label>Quality decisions</label><strong>Not enabled</strong><small>Release and quarantine workflows require a later validated milestone.</small></article>
+      </div>
+      <footer>ColdChainX · Partner access foundation · No live shipment or sensor data</footer>
+    </section>
+  </main>;
+}
