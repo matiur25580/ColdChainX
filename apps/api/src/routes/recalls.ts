@@ -122,7 +122,7 @@ recallRouter.patch("/:organizationId/recalls/:recallId/status", manage, async (r
       const missingLots = campaign.lots.length - securedLots.length;
       const missingShipments = campaign.shipments.length - heldShipments.length;
       if (missingLots > 0 || missingShipments > 0) {
-        throw new ApiError(409, "RECALL_RESPONSE_INCOMPLETE", "Every impacted lot and known shipment needs a recorded response before closure", { missingLots, missingShipments, securedLots: securedLots.length, heldShipments: heldShipments.length });
+        throw new ApiError(409, "RECALL_RESPONSE_INCOMPLETE", "Every impacted lot and known shipment needs a recorded response before closure");
       }
       campaign.status = "closed";
       campaign.closedAt = now;
