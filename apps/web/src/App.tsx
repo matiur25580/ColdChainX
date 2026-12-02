@@ -146,7 +146,8 @@ export default function App() {
         <form className="create-form" onSubmit={createOrganization}><input value={organizationName} onChange={e => setOrganizationName(e.target.value)} placeholder="Organization name" minLength={2} maxLength={120} required /><button disabled={busy}>Create workspace</button></form>
       </section>
       {selected && accessToken && <ShipmentWorkspace token={accessToken} organizationId={selected.organization._id} role={selected.role} />}
-      {selected && accessToken && selected.role !== "carrier_user" && <ColdChainRegistry token={accessToken} organizationId={selected.organization._id} role={selected.role} />}\n      {selected && accessToken && selected.role !== "carrier_user" && <TemperatureQualityWorkspace token={accessToken} organizationId={selected.organization._id} role={selected.role} />}
+      {selected && accessToken && selected.role !== "carrier_user" && <ColdChainRegistry token={accessToken} organizationId={selected.organization._id} role={selected.role} />}
+      {selected && accessToken && selected.role !== "carrier_user" && <TemperatureQualityWorkspace token={accessToken} organizationId={selected.organization._id} role={selected.role} />}
       <div className="cards">
         <article><label>Shipment registry</label><strong>Enabled</strong><small>Tenant-scoped shipment lifecycle with shipment-specific partner grants and custody history.</small></article>
         <article><label>Facility & lot registry</label><strong>Enabled</strong><small>Tenant-scoped facilities, product requirements and inventory lots.</small></article>
