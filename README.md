@@ -64,7 +64,6 @@ Roles: owner, operations administrator, dispatcher, warehouse operator, carrier 
 Member addition currently requires an existing active account; email invitation delivery is not implemented. SSO, MFA, owner transfer, live sensor ingestion, automated temperature excursion decisions, quarantine/release automation and regulatory certification remain out of scope. No real shipment, device or regulated product data is included.
 
 ## Milestone 3 — Facility, product & inventory-lot registry
-
 - Tenant-scoped facility records for warehouses, cold stores, distribution centers, manufacturers, pharmacies and carrier depots.
 - Facility capability metadata includes structured location, timezone and supported temperature range in Celsius.
 - Product catalog entries define category, SKU, storage-temperature minimum/maximum, unit of measure and handling instructions.
@@ -73,10 +72,9 @@ Member addition currently requires an existing active account; email invitation 
 - Lot creation verifies active same-tenant product/facility references and matching units of measure.
 - Role permissions separate dispatcher read access, warehouse facility/lot management, quality lot controls and auditor read-only access.
 
-See [Milestone 3 registry documentation](docs/milestone-3-facility-product-lot-registry.md). Shipment lifecycle, partner-specific shipment access, chain-of-custody and sensor ingestion are later milestones.
+See [Milestone 3 registry documentation](docs/milestone-3-facility-product-lot-registry.md).
 
 ## Milestone 4 — Shipment lifecycle, partner grants & custody
-
 - Create tenant-owned shipments from active product, released lot and same-organization origin/destination facilities.
 - Validate shipment temperature envelope against product storage requirements and reserve lot quantity atomically.
 - Enforce controlled lifecycle transitions: draft → planned → ready → in transit → delivered, with cancellation before transit.
@@ -86,3 +84,20 @@ See [Milestone 3 registry documentation](docs/milestone-3-facility-product-lot-r
 - Cancellation releases reserved lot quantity; delivery consumes reserved stock.
 
 See [Milestone 4 documentation](docs/milestone-4-shipment-lifecycle-partner-custody.md). GPS, live sensor telemetry and automated temperature-excursion handling are not included.
+
+## Milestone 5 — Temperature monitoring & excursion detection
+- Append-only Celsius observations scoped to an in-transit tenant shipment.
+- Observation compared with shipment temperature envelope; below/above excursions are recorded deterministically.
+- An excursion creates a linked quality incident and automatically quarantines released lot stock.
+- Manual/imported source labels are explicit; no live sensor feed is implied.
+- Paginated observation history and role-specific permissions.
+
+See [Milestone 5 documentation](docs/milestone-5-temperature-monitoring-excursion-detection.md).
+
+## Milestone 6 — Quality incidents & lot disposition
+- Quality reviewers can inspect incident, shipment, lot and observation context.
+- Dispositions: quarantine, continued hold or release; reviewer notes and identity are captured.
+- Expired stock cannot be released; release requires an existing quarantine state.
+- Detection and disposition events are maintained in a separate append-only audit history.
+
+See [Milestone 6 documentation](docs/milestone-6-quality-incident-lot-disposition.md). No validated QMS, regulatory release certification, CAPA, recall or electronic signature is implemented.

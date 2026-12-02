@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import ColdChainRegistry from "./ColdChainRegistry.js";
 import ShipmentWorkspace from "./ShipmentWorkspace.js";
+import TemperatureQualityWorkspace from "./TemperatureQualityWorkspace.js";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:4000/api/v1";
 type User = { id: string; email: string; displayName: string };
@@ -118,7 +119,7 @@ export default function App() {
       <div className="sidebar-item active">Overview</div>
       <a className="sidebar-item" href="#shipments">Shipments & custody <small>Lifecycle</small></a>
       <a className="sidebar-item" href="#registry">Facilities & inventory <small>Registry</small></a>
-      <div className="sidebar-item muted-item">Temperature & quality <small>Next milestone</small></div>
+      <a className="sidebar-item" href="#temperature-quality">Temperature & quality <small>Monitoring & review</small></a>
       <div className="side-bottom"><span className="avatar">{session.user.displayName.slice(0, 1).toUpperCase()}</span><span>{session.user.displayName}<small>{session.user.email}</small></span><button className="signout" onClick={signOut}>Sign out</button></div>
     </aside>
     <section className="main">
@@ -146,13 +147,14 @@ export default function App() {
       </section>
       {selected && accessToken && <ShipmentWorkspace token={accessToken} organizationId={selected.organization._id} role={selected.role} />}
       {selected && accessToken && selected.role !== "carrier_user" && <ColdChainRegistry token={accessToken} organizationId={selected.organization._id} role={selected.role} />}
+      {selected && accessToken && selected.role !== "carrier_user" && <TemperatureQualityWorkspace token={accessToken} organizationId={selected.organization._id} role={selected.role} />}
       <div className="cards">
         <article><label>Shipment registry</label><strong>Enabled</strong><small>Tenant-scoped shipment lifecycle with shipment-specific partner grants and custody history.</small></article>
         <article><label>Facility & lot registry</label><strong>Enabled</strong><small>Tenant-scoped facilities, product requirements and inventory lots.</small></article>
         <article><label>Sensor connectivity</label><strong>Not connected</strong><small>No live temperature devices or telemetry are connected.</small></article>
-        <article><label>Quality decisions</label><strong>Not enabled</strong><small>Release and quarantine workflows require a later validated milestone.</small></article>
+        <article><label>Temperature & quality</label><strong>Operational workflow</strong><small>Shipment observations, excursion-linked incidents, lot holds and reviewer dispositions. No live sensors or certification.</small></article>
       </div>
-      <footer>ColdChainX · Shipment lifecycle and custody · No live GPS or sensor feed</footer>
+      <footer>ColdChainX · Shipment, temperature and quality operations · No live sensor feed</footer>
     </section>
   </main>;
 }
