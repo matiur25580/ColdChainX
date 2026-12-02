@@ -101,3 +101,19 @@ See [Milestone 5 documentation](docs/milestone-5-temperature-monitoring-excursio
 - Detection and disposition events are maintained in a separate append-only audit history.
 
 See [Milestone 6 documentation](docs/milestone-6-quality-incident-lot-disposition.md). No validated QMS, regulatory release certification, CAPA, recall or electronic signature is implemented.
+
+
+## Milestone 7 — Product recall & end-to-end traceability
+- Create tenant-scoped recall drafts for an explicit product and selected inventory lots.
+- The API validates each lot against the product and organization, then snapshots all known shipment references associated with those lots.
+- Controlled recall lifecycle: draft → active → closed, with a required closure summary.
+- Append-only, actor-attributed event history for activation, closure, partner-contact records, shipment-hold confirmations, inventory securing, returns and disposal notes.
+- Recall detail view exposes impacted lots, a bounded shipment sample and the event timeline.
+- Recall permissions are separate from carrier shipment grants; no organization-wide recall data is exposed to carrier users.
+
+See [Milestone 7–8 documentation](docs/milestone-7-8-recall-traceability-analytics.md). Recall actions are operator-entered records only: no external notifications, physical interception, returns, destruction or regulatory certification are performed.
+
+## Milestone 8 — Cold-chain performance & SLA intelligence
+- Date-filtered, server-side MongoDB aggregation for planned-pickup shipment cohorts, on-time/late delivery, transit duration, temperature observations/excursions and quality incidents.
+- Monthly shipment and temperature-observation trend data with explicit metric denominators and coverage limitations.
+- Analytics date range is limited to 366 days. Metrics are operational indicators, not audited SLAs, regulatory submissions or validated QMS reports.
