@@ -8,6 +8,8 @@ import { organizationRouter } from "./routes/organizations.js";
 import { registryRouter } from "./routes/registry.js";
 import { shipmentRouter } from "./routes/shipments.js";
 import { temperatureQualityRouter } from "./routes/temperature-quality.js";
+import { recallRouter } from "./routes/recalls.js";
+import { operationsAnalyticsRouter } from "./routes/operations-analytics.js";
 import { notFound } from "./middleware/not-found.js";
 import { errorHandler } from "./middleware/error-handler.js";
 
@@ -23,5 +25,7 @@ app.use("/api/v1/organizations", organizationRouter);
 app.use("/api/v1/organizations", registryRouter);
 app.use("/api/v1/organizations", shipmentRouter);
 app.use("/api/v1/organizations", temperatureQualityRouter);
+app.use("/api/v1/organizations", recallRouter);
+app.use("/api/v1/organizations", operationsAnalyticsRouter);
 app.use(notFound);
 app.use(errorHandler);

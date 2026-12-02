@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import ColdChainRegistry from "./ColdChainRegistry.js";
 import ShipmentWorkspace from "./ShipmentWorkspace.js";
 import TemperatureQualityWorkspace from "./TemperatureQualityWorkspace.js";
+import RecallAnalyticsWorkspace from "./RecallAnalyticsWorkspace.js";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:4000/api/v1";
 type User = { id: string; email: string; displayName: string };
@@ -52,9 +53,7 @@ export default function App() {
           setSession(profile);
           setSelectedId(profile.memberships[0]?.organization?._id || "");
         }
-      } catch {
-        accessToken = null;
-      }
+      } catch { accessToken = null; }
     })();
     return () => { active = false; };
   }, []);
@@ -120,6 +119,7 @@ export default function App() {
       <a className="sidebar-item" href="#shipments">Shipments & custody <small>Lifecycle</small></a>
       <a className="sidebar-item" href="#registry">Facilities & inventory <small>Registry</small></a>
       <a className="sidebar-item" href="#temperature-quality">Temperature & quality <small>Monitoring & review</small></a>
+      <a className="sidebar-item" href="#recall-analytics">Recall & intelligence <small>Traceability & SLA</small></a>
       <div className="side-bottom"><span className="avatar">{session.user.displayName.slice(0, 1).toUpperCase()}</span><span>{session.user.displayName}<small>{session.user.email}</small></span><button className="signout" onClick={signOut}>Sign out</button></div>
     </aside>
     <section className="main">
@@ -148,13 +148,14 @@ export default function App() {
       {selected && accessToken && <ShipmentWorkspace token={accessToken} organizationId={selected.organization._id} role={selected.role} />}
       {selected && accessToken && selected.role !== "carrier_user" && <ColdChainRegistry token={accessToken} organizationId={selected.organization._id} role={selected.role} />}
       {selected && accessToken && selected.role !== "carrier_user" && <TemperatureQualityWorkspace token={accessToken} organizationId={selected.organization._id} role={selected.role} />}
+      {selected && accessToken && selected.role !== "carrier_user" && <RecallAnalyticsWorkspace token={accessToken} organizationId={selected.organization._id} role={selected.role} />}
       <div className="cards">
         <article><label>Shipment registry</label><strong>Enabled</strong><small>Tenant-scoped shipment lifecycle with shipment-specific partner grants and custody history.</small></article>
         <article><label>Facility & lot registry</label><strong>Enabled</strong><small>Tenant-scoped facilities, product requirements and inventory lots.</small></article>
         <article><label>Sensor connectivity</label><strong>Not connected</strong><small>No live temperature devices or telemetry are connected.</small></article>
-        <article><label>Temperature & quality</label><strong>Operational workflow</strong><small>Shipment observations, excursion-linked incidents, lot holds and reviewer dispositions. No live sensors or certification.</small></article>
+        <article><label>Recall & intelligence</label><strong>Operational workflow</strong><small>Lot-to-shipment recall snapshots, action audit and server-calculated performance indicators.</small></article>
       </div>
-      <footer>ColdChainX · Shipment, temperature and quality operations · No live sensor feed</footer>
+      <footer>ColdChainX · Shipment, quality, recall and performance operations · No live sensor feed</footer>
     </section>
   </main>;
 }
