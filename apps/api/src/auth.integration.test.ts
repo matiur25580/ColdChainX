@@ -202,8 +202,8 @@ describe("ColdChainX identity and tenant access", () => {
     const outsiderUser = await User.create({ email: "m8-recall-outsider@coldchain.example", displayName: "Outside Operator", passwordHash: "integration-test-password-hash" });
     const ownerOrganization = await Organization.create({ name: "M8 Recall Logistics", slug: "m8-recall-logistics" });
     const outsiderOrganization = await Organization.create({ name: "Outside Recall Organization", slug: "outside-recall-organization" });
-    await Membership.create({ userId: ownerUser._id, organizationId: ownerOrganization._id, role: "owner", status: "active" });
-    await Membership.create({ userId: outsiderUser._id, organizationId: outsiderOrganization._id, role: "owner", status: "active" });
+    await Membership.create({ user: ownerUser._id, organization: ownerOrganization._id, role: "owner", status: "active" });
+    await Membership.create({ user: outsiderUser._id, organization: outsiderOrganization._id, role: "owner", status: "active" });
     const ownerToken = createAccessToken(ownerUser.id);
     const outsiderToken = createAccessToken(outsiderUser.id);
     const organizationId = ownerOrganization.id;
