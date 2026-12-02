@@ -117,3 +117,12 @@ See [Milestone 7–8 documentation](docs/milestone-7-8-recall-traceability-analy
 - Date-filtered, server-side MongoDB aggregation for planned-pickup shipment cohorts, on-time/late delivery, transit duration, temperature observations/excursions and quality incidents.
 - Monthly shipment and temperature-observation trend data with explicit metric denominators and coverage limitations.
 - Analytics date range is limited to 366 days. Metrics are operational indicators, not audited SLAs, regulatory submissions or validated QMS reports.
+
+
+## Milestone 9 — Recall response reconciliation
+- Each impacted lot requires a target-linked inventory-secured, return-received or disposal-recorded event.
+- Each snapshotted impacted shipment requires a target-linked shipment-hold-confirmed event.
+- A tenant-scoped reconciliation endpoint shows per-target coverage; campaign closure is blocked until all snapshotted lots and known shipments have qualifying append-only response events and a closure summary.
+- Action-specific target validation prevents unscoped response notes from satisfying reconciliation.
+
+See [Milestone 9 documentation](docs/milestone-9-recall-response-reconciliation.md). Events are operator-entered records, not proof of external execution; no external notifications, physical interception, inventory mutation, returns processing, disposal or regulatory certification is implemented.
