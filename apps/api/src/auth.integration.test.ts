@@ -198,16 +198,17 @@ describe("ColdChainX identity and tenant access", () => {
   });
 
   it("snapshots tenant-owned recall impact, enforces action scope and verifies persisted operations analytics", async () => {
-    const owner = await register("m8-recall-owner@coldchain.example", "Recall Owner");
-    const outsider = await register("m8-recall-outsider@coldchain.example", "Outside Operator");
-    const ownerToken = owner.body.data.accessToken as string;
-    const outsiderToken = outsider.body.data.accessToken as string;
-    const organizationResponse = await request(app).post("/api/v1/organizations")
-      .set("Authorization", `Bearer ${ownerToken}`).send({ name: "M8 Recall Logistics" });
-    expect(organizationResponse.status).toBe(201);
-    const organizationId = organizationResponse.body.data.organization.id as string;
+    const ownerUser = await User.create({ email: "m8-recall-owner@coldchain.example", displayName: "Recall Owner", passwordHash: "integration-test-password-hash" });
+    const outsiderUser = await User.create({ email: "m8-recall-outsider@coldchain.example", displayName: "Outside Operator", passwordHash: "integration-test-password-hash" });
+    const ownerOrganization = await Organization.create({ name: "M8 Recall Logistics", slug: "m8-recall-logistics" });
+    const outsiderOrganization = await Organization.create({ name: "Outside Recall Organization", slug: "outside-recall-organization" });
+    await Membership.create({ userId: ownerUser._id, organizationId: ownerOrganization._id, role: "owner", status: "active" });
+    await Membership.create({ userId: outsiderUser._id, organizationId: outsiderOrganization._id, role: "owner", status: "active" });
+    const ownerToken = createAccessToken(ownerUser.id);
+    const outsiderToken = createAccessToken(outsiderUser.id);
+    const organizationId = ownerOrganization.id;
     const organization = new mongoose.Types.ObjectId(organizationId);
-    const userId = new mongoose.Types.ObjectId(owner.body.data.user.id);
+    const userId = ownerUser._id;
     const origin = await Facility.create({ organization, facilityCode: "M8-ORIGIN", name: "Origin Cold Store", type: "cold_storage" });
     const destination = await Facility.create({ organization, facilityCode: "M8-DEST", name: "Destination Depot", type: "distribution_center" });
     const product = await Product.create({ organization, sku: "M8-VACCINE", name: "Temperature Controlled Product", category: "vaccine", minStorageTempC: 2, maxStorageTempC: 8, unitOfMeasure: "DOSE" });
