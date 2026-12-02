@@ -4,6 +4,7 @@ type Product = { _id: string; sku: string; name: string };
 type Lot = { _id: string; lotNumber: string; status: string; expiryDate: string; product?: { _id: string; sku: string; name: string } };
 type Recall = { _id: string; recallNumber: string; severity: string; source: string; reason: string; status: string; initiatedAt: string; product?: Product; lots: Lot[]; impactedLotCount: number; impactedShipmentCount: number; closureSummary?: string };
 type RecallEvent = { _id: string; action: string; note: string; occurredAt: string; actorUser?: { displayName: string; email: string }; shipment?: { reference: string }; lot?: { lotNumber: string } };
+type Reconciliation = { lots: { id: string; lotNumber: string; responseRecorded: boolean }[]; shipments: { id: string; reference: string; responseRecorded: boolean }[]; summary: { totalLots: number; securedLots: number; totalShipments: number; heldShipments: number; canClose: boolean; lotsTruncated: boolean; shipmentsTruncated: boolean } };
 type Analytics = { period: { from: string; to: string }; metrics: { totalShipments: number; deliveredShipments: number; lateDeliveries: number; inTransitShipments: number; cancelledShipments: number; onTimeDeliveryRatePct: number; lateDeliveryRatePct: number; temperatureObservations: number; temperatureExcursions: number; temperatureExcursionObservationRatePct: number; qualityIncidents: number; openQualityIncidents: number; averageTransitHours: number | null; averageDeliveryVarianceHours: number | null }; trend: { month: string; shipments: number; delivered: number; late: number; observations: number; excursions: number }[]; interpretation: { deliveryCohort: string; temperatureCoverage: string; scope: string } };
 const API = import.meta.env.VITE_API_URL || "http://localhost:4000/api/v1";
 async function call<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
@@ -33,6 +34,9 @@ export default function RecallAnalyticsWorkspace({ token, organizationId, role }
   const [actionByRecall, setActionByRecall] = useState<Record<string, string>>({});
   const [noteByRecall, setNoteByRecall] = useState<Record<string, string>>({});
   const [closureByRecall, setClosureByRecall] = useState<Record<string, string>>({});
+  const [shipmentByRecall, setShipmentByRecall] = useState<Record<string, string>>({});
+  const [lotByRecall, setLotByRecall] = useState<Record<string, string>>({});
+  const [reconciliationByRecall, setReconciliationByRecall] = useState<Record<string, Reconciliation>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -76,15 +80,21 @@ export default function RecallAnalyticsWorkspace({ token, organizationId, role }
   async function recordAction(id: string) {
     setBusy(true); setError(""); setNotice("");
     try {
-      await call(base + "/recalls/" + id + "/actions", token, { method: "POST", body: JSON.stringify({ action: actionByRecall[id] || "note", note: noteByRecall[id] || "" }) });
+      await call(base + "/recalls/" + id + "/actions", token, { method: "POST", body: JSON.stringify({ action: actionByRecall[id] || "note", note: noteByRecall[id] || "", ...(shipmentByRecall[id] ? { shipmentId: shipmentByRecall[id] } : {}), ...(lotByRecall[id] ? { lotId: lotByRecall[id] } : {}) }) });
       setNoteByRecall(v => ({ ...v, [id]: "" })); await loadTimeline(id);
       setNotice("Recall action appended to the audit timeline.");
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to record recall action"); }
     finally { setBusy(false); }
   }
   async function loadTimeline(id: string) {
-    try { const detail = await call<{ events: RecallEvent[] }>(base + "/recalls/" + id, token); setEventsByRecall(v => ({ ...v, [id]: detail.events })); }
-    catch (e) { setError(e instanceof Error ? e.message : "Unable to load recall timeline"); }
+    try {
+      const [detail, reconciliation] = await Promise.all([
+        call<{ events: RecallEvent[] }>(base + "/recalls/" + id, token),
+        call<Reconciliation>(base + "/recalls/" + id + "/reconciliation", token)
+      ]);
+      setEventsByRecall(v => ({ ...v, [id]: detail.events }));
+      setReconciliationByRecall(v => ({ ...v, [id]: reconciliation }));
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to load recall response reconciliation"); }
   }
   const metrics = analytics?.metrics;
 
@@ -129,12 +139,16 @@ export default function RecallAnalyticsWorkspace({ token, organizationId, role }
         {canManage && recall.status === "draft" && <button disabled={busy} onClick={() => changeStatus(recall._id, "active")}>Activate recall</button>}
         {canManage && recall.status === "active" && <div className="recall-actions">
           <label>Record action<select value={actionByRecall[recall._id] || "note"} onChange={e => setActionByRecall(v => ({ ...v, [recall._id]: e.target.value }))}><option value="partner_contact_recorded">Partner contact recorded</option><option value="shipment_hold_confirmed">Shipment hold confirmed</option><option value="inventory_secured">Inventory secured</option><option value="return_received">Return received</option><option value="disposal_recorded">Disposal recorded</option><option value="note">General note</option></select></label>
+          {(actionByRecall[recall._id] || "note") === "shipment_hold_confirmed" && <label>Impacted shipment<select value={shipmentByRecall[recall._id] || ""} onChange={e => setShipmentByRecall(v => ({ ...v, [recall._id]: e.target.value }))}><option value="">Select shipment</option>{(reconciliationByRecall[recall._id]?.shipments || []).map(item => <option key={item.id} value={item.id}>{item.reference}</option>)}</select></label>}
+          {["inventory_secured", "return_received", "disposal_recorded"].includes(actionByRecall[recall._id] || "note") && <label>Impacted lot<select value={lotByRecall[recall._id] || ""} onChange={e => setLotByRecall(v => ({ ...v, [recall._id]: e.target.value }))}><option value="">Select lot</option>{(reconciliationByRecall[recall._id]?.lots || []).map(item => <option key={item.id} value={item.id}>{item.lotNumber}</option>)}</select></label>}
           <label>Action note<input value={noteByRecall[recall._id] || ""} onChange={e => setNoteByRecall(v => ({ ...v, [recall._id]: e.target.value }))} minLength={3} maxLength={2000} /></label>
-          <button disabled={busy || (noteByRecall[recall._id] || "").trim().length < 3} onClick={() => recordAction(recall._id)}>Add timeline event</button>
+          <button disabled={busy || (noteByRecall[recall._id] || "").trim().length < 3 || ((actionByRecall[recall._id] || "note") === "shipment_hold_confirmed" && !shipmentByRecall[recall._id]) || (["inventory_secured", "return_received", "disposal_recorded"].includes(actionByRecall[recall._id] || "note") && !lotByRecall[recall._id])} onClick={() => recordAction(recall._id)}>Add response event</button>
+          <div className="analytics-note">{reconciliationByRecall[recall._id] ? `Inventory response: ${reconciliationByRecall[recall._id].summary.securedLots}/${reconciliationByRecall[recall._id].summary.totalLots} lots · Shipment holds: ${reconciliationByRecall[recall._id].summary.heldShipments}/${reconciliationByRecall[recall._id].summary.totalShipments} shipments` : "Open the audit timeline to load response coverage."}</div>
           <label>Closure summary<input value={closureByRecall[recall._id] || ""} onChange={e => setClosureByRecall(v => ({ ...v, [recall._id]: e.target.value }))} minLength={10} maxLength={3000} placeholder="Required to close the campaign" /></label>
-          <button className="secondary-action" disabled={busy || (closureByRecall[recall._id] || "").trim().length < 10} onClick={() => changeStatus(recall._id, "closed")}>Close recall</button>
+          <button className="secondary-action" disabled={busy || (closureByRecall[recall._id] || "").trim().length < 10 || !reconciliationByRecall[recall._id]?.summary.canClose} onClick={() => changeStatus(recall._id, "closed")}>Close recall</button>
         </div>}
-        <button className="secondary-action" onClick={() => eventsByRecall[recall._id] ? setEventsByRecall(v => { const next = { ...v }; delete next[recall._id]; return next; }) : loadTimeline(recall._id)}>{eventsByRecall[recall._id] ? "Hide audit timeline" : "View audit timeline"}</button>
+        <button className="secondary-action" onClick={() => eventsByRecall[recall._id] ? setEventsByRecall(v => { const next = { ...v }; delete next[recall._id]; return next; }) : loadTimeline(recall._id)}>{eventsByRecall[recall._id] ? "Hide audit timeline" : "View response reconciliation & timeline"}</button>
+        {reconciliationByRecall[recall._id] && <div className="recall-event"><b>Response reconciliation</b><span>{reconciliationByRecall[recall._id].lots.map(item => item.lotNumber + (item.responseRecorded ? " · response recorded" : " · response pending")).join(" | ")}</span><span>{reconciliationByRecall[recall._id].shipments.map(item => item.reference + (item.responseRecorded ? " · hold recorded" : " · hold pending")).join(" | ")}</span></div>}
         {eventsByRecall[recall._id]?.map(event => <div className="recall-event" key={event._id}><b>{event.action.replaceAll("_", " ")}</b><span>{event.note}</span><small>{new Date(event.occurredAt).toLocaleString()} · {event.actorUser?.displayName || "Authorized user"}</small></div>)}
       </article>)}
       {!recalls.length && <p className="empty-state">No recall campaigns recorded for this organization.</p>}
