@@ -45,3 +45,7 @@
 - Metrics are operational management indicators, not audited service-level commitments, validated quality-system reports or regulatory submissions.
 - The analytics do not infer temperatures where no observation exists and do not represent live IoT/SCADA telemetry.
 - No predictive model, automated carrier score, route optimization or compliance certification is claimed.
+
+
+## Automated integration validation
+MongoDB-backed API tests cover tenant-owned product/lot/shipment recall snapshots, action references constrained to the snapshot, required closure summary, append-only recall events, shipment/temperature/quality analytics and cross-tenant denial. The exact PR head passed CI before merge. No external notifications, physical interception, destruction or regulatory certification is implied.
