@@ -117,3 +117,43 @@ See [Milestone 7–8 documentation](docs/milestone-7-8-recall-traceability-analy
 - Date-filtered, server-side MongoDB aggregation for planned-pickup shipment cohorts, on-time/late delivery, transit duration, temperature observations/excursions and quality incidents.
 - Monthly shipment and temperature-observation trend data with explicit metric denominators and coverage limitations.
 - Analytics date range is limited to 366 days. Metrics are operational indicators, not audited SLAs, regulatory submissions or validated QMS reports.
+
+
+---
+
+## Product brief and intended users
+ColdChainX serves pharmaceutical and food distributors, cold-storage operators, carriers, warehouse teams, quality reviewers and logistics managers coordinating temperature-sensitive products and shipment custody.
+
+## Enterprise capability map
+- Facility, product and lot master data with temperature constraints.
+- Shipment planning, quantity reservation, lifecycle transitions and explicit partner grants.
+- Append-only custody and temperature observation records.
+- Excursion-linked quality incidents and reviewed lot disposition.
+- Recall traceability snapshots and bounded performance/SLA intelligence.
+
+## Architecture and quality
+React/TypeScript/Vite, Express/TypeScript and MongoDB/Mongoose with Zod validation, tenant-scoped APIs, Docker Compose and CI. Run `npm run typecheck`, `npm test` and `npm run build`; verify CI on the PR. Preserve source labels, event timestamps and custody provenance.
+
+## Security, quality and operational boundaries
+Shipment access for partner organizations must be explicitly granted and revocable; organization membership alone does not expose all shipments. Treat temperature readings and recall events as operator-entered unless an authenticated sensor integration exists. Use secure secret management, HTTPS, backups, monitoring and qualified quality review. No external recall notification, physical interception, regulatory release certification or live telemetry is implied.
+
+## Illustrative dashboard gallery
+The 12 vertically arranged screens are **illustrative mockups** using fictional shipments, temperatures and counts. They are not captured live product screens or connected device output.
+
+![ColdChainX twelve illustrative dashboard screens](docs/assets/dashboard-gallery.svg)
+
+1. **Cold-chain operations overview** — Shipment status, facility readiness and quality attention.
+2. **Facility and product registry** — Temperature profiles, SKU and storage constraints.
+3. **Inventory lot visibility** — Lot status, expiry and available quantity.
+4. **Shipment planning board** — Shipment lifecycle, route and reserved inventory.
+5. **Partner custody timeline** — Explicit partner grants and chronological custody records.
+6. **Temperature observation review** — Recorded observations against shipment temperature envelopes.
+7. **Excursion and quality incidents** — Below/above range events and linked quality cases.
+8. **Lot disposition workspace** — Reviewer rationale, hold and release decisions.
+9. **Recall traceability map** — Impacted lots, known shipments and recall event history.
+10. **Shipment performance intelligence** — Transit duration, on-time delivery and exception rates.
+11. **SLA and temperature trends** — Coverage-aware operational measures, not audited SLAs.
+12. **Audit and access governance** — Tenant roles, partner grants and immutable events.
+
+## Roadmap and readiness
+Existing milestone sections remain authoritative for delivered workflows. Future candidates include validated IoT ingestion, device identity/health monitoring, controlled alert delivery, secure evidence storage, partner integration adapters, resilience testing and independent food/pharma quality review. These are not claimed as implemented.
