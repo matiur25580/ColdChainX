@@ -253,9 +253,9 @@ describe("ColdChainX identity and tenant access", () => {
     const outsideSnapshot = await request(app).post(base + "/recalls/" + campaignId + "/actions")
       .set("Authorization", `Bearer ${ownerToken}`).send({ action: "shipment_hold_confirmed", note: "Invalid shipment reference.", shipmentId: new mongoose.Types.ObjectId().toString() });
     expect(outsideSnapshot.status).toBe(400);
-    const outsideLot = await request(app).post(base + "/recalls/" + campaignId + "/actions")
+    const outsideLotAction = await request(app).post(base + "/recalls/" + campaignId + "/actions")
       .set("Authorization", `Bearer ${ownerToken}`).send({ action: "inventory_secured", note: "Invalid lot reference.", lotId: outsideLot.id });
-    expect(outsideLot.status).toBe(400);
+    expect(outsideLotAction.status).toBe(400);
     const missingClosure = await request(app).patch(base + "/recalls/" + campaignId + "/status")
       .set("Authorization", `Bearer ${ownerToken}`).send({ status: "closed" });
     expect(missingClosure.status).toBe(400);
