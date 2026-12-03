@@ -100,7 +100,7 @@ See [Milestone 5 documentation](docs/milestone-5-temperature-monitoring-excursio
 - Expired stock cannot be released; release requires an existing quarantine state.
 - Detection and disposition events are maintained in a separate append-only audit history.
 
-See [Milestone 6 documentation](docs/milestone-6-quality-incident-lot-disposition.md). No validated QMS, regulatory release certification, CAPA, recall or electronic signature is implemented.
+See [Milestone 6 documentation](docs/milestone-6-quality-incident-lot-disposition.md). No validated QMS, regulatory release certification or electronic signature is implemented; CAPA is tracked separately in Milestone 10.
 
 
 ## Milestone 7 — Product recall & end-to-end traceability
@@ -126,3 +126,13 @@ See [Milestone 7–8 documentation](docs/milestone-7-8-recall-traceability-analy
 - Action-specific target validation prevents unscoped response notes from satisfying reconciliation.
 
 See [Milestone 9 documentation](docs/milestone-9-recall-response-reconciliation.md). Events are operator-entered records, not proof of external execution; no external notifications, physical interception, inventory mutation, returns processing, disposal or regulatory certification is implemented.
+
+
+## Milestone 10 — Quality corrective & preventive action governance
+- Create one tenant-scoped CAPA per reviewed quality incident, with structured root-cause analysis, corrective/preventive actions, accountable owner and target date.
+- Restrict assignments to active operational members; action progress is limited to the creator or assigned owner.
+- Require completion summary and bounded evidence metadata references before independent verification.
+- Separate duties: neither the creator nor assigned owner can verify; reviewers can verify or request bounded rework.
+- Enforce tenant-unique case numbers, tenant-scoped pagination, controlled transitions, append-only actor-attributed event history and closure validation.
+
+See [Milestone 10 CAPA governance documentation](docs/milestone-10-quality-capa-governance.md). Evidence references are pointers only; no file upload, storage retrieval, validated QMS, regulatory submission or electronic signature is provided.

@@ -3,6 +3,7 @@ import ColdChainRegistry from "./ColdChainRegistry.js";
 import ShipmentWorkspace from "./ShipmentWorkspace.js";
 import TemperatureQualityWorkspace from "./TemperatureQualityWorkspace.js";
 import RecallAnalyticsWorkspace from "./RecallAnalyticsWorkspace.js";
+import QualityCapaWorkspace from "./QualityCapaWorkspace.js";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:4000/api/v1";
 type User = { id: string; email: string; displayName: string };
@@ -120,6 +121,7 @@ export default function App() {
       <a className="sidebar-item" href="#registry">Facilities & inventory <small>Registry</small></a>
       <a className="sidebar-item" href="#temperature-quality">Temperature & quality <small>Monitoring & review</small></a>
       <a className="sidebar-item" href="#recall-analytics">Recall & intelligence <small>Traceability & SLA</small></a>
+      <a className="sidebar-item" href="#quality-capa">Quality CAPA <small>Corrective actions</small></a>
       <div className="side-bottom"><span className="avatar">{session.user.displayName.slice(0, 1).toUpperCase()}</span><span>{session.user.displayName}<small>{session.user.email}</small></span><button className="signout" onClick={signOut}>Sign out</button></div>
     </aside>
     <section className="main">
@@ -149,6 +151,7 @@ export default function App() {
       {selected && accessToken && selected.role !== "carrier_user" && <ColdChainRegistry token={accessToken} organizationId={selected.organization._id} role={selected.role} />}
       {selected && accessToken && selected.role !== "carrier_user" && <TemperatureQualityWorkspace token={accessToken} organizationId={selected.organization._id} role={selected.role} />}
       {selected && accessToken && selected.role !== "carrier_user" && <RecallAnalyticsWorkspace token={accessToken} organizationId={selected.organization._id} role={selected.role} />}
+      {selected && accessToken && selected.role !== "carrier_user" && <QualityCapaWorkspace token={accessToken} organizationId={selected.organization._id} role={selected.role} userId={session.user.id} />}
       <div className="cards">
         <article><label>Shipment registry</label><strong>Enabled</strong><small>Tenant-scoped shipment lifecycle with shipment-specific partner grants and custody history.</small></article>
         <article><label>Facility & lot registry</label><strong>Enabled</strong><small>Tenant-scoped facilities, product requirements and inventory lots.</small></article>
