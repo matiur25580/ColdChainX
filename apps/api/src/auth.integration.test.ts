@@ -17,6 +17,8 @@ import { ShipmentCustodyEvent } from "./models/shipment-custody-event.js";
 import { TemperatureObservation } from "./models/temperature-observation.js";
 import { QualityIncident } from "./models/quality-incident.js";
 import { QualityAuditEvent } from "./models/quality-audit-event.js";
+import { RecallCampaign } from "./models/recall-campaign.js";
+import { RecallEvent } from "./models/recall-event.js";
 
 const origin = env.CLIENT_ORIGIN;
 async function register(email: string, displayName: string) {
@@ -32,7 +34,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await mongoose.connection.dropDatabase();
-  await Promise.all([User.syncIndexes(), Organization.syncIndexes(), Membership.syncIndexes(), RefreshSession.syncIndexes(), Facility.syncIndexes(), Product.syncIndexes(), InventoryLot.syncIndexes(), Shipment.syncIndexes(), ShipmentPartnerGrant.syncIndexes(), ShipmentCustodyEvent.syncIndexes(), TemperatureObservation.syncIndexes(), QualityIncident.syncIndexes(), QualityAuditEvent.syncIndexes()]);
+  await Promise.all([User.syncIndexes(), Organization.syncIndexes(), Membership.syncIndexes(), RefreshSession.syncIndexes(), Facility.syncIndexes(), Product.syncIndexes(), InventoryLot.syncIndexes(), Shipment.syncIndexes(), ShipmentPartnerGrant.syncIndexes(), ShipmentCustodyEvent.syncIndexes(), TemperatureObservation.syncIndexes(), QualityIncident.syncIndexes(), QualityAuditEvent.syncIndexes(), RecallCampaign.syncIndexes(), RecallEvent.syncIndexes()]);
 });
 afterAll(async () => { await mongoose.disconnect(); });
 
@@ -193,6 +195,79 @@ describe("ColdChainX identity and tenant access", () => {
     expect((await request(app).patch(root+`/shipments/${id}/partners/${partner}`).set(auth).send({})).status).toBe(200);
     const denied=await request(app).post(`/api/v1/organizations/${partner}/partner-shipments/${id}/custody`).set("Authorization",`Bearer ${ct}`).send({eventType:"pickup",occurredAt:"2027-02-01T10:00:00.000Z"});
     expect(denied.status).toBe(404);
+  });
+
+  it("snapshots tenant-owned recall impact, enforces action scope and verifies persisted operations analytics", async () => {
+    const ownerUser = await User.create({ email: "m8-recall-owner@coldchain.example", displayName: "Recall Owner", passwordHash: "integration-test-password-hash" });
+    const outsiderUser = await User.create({ email: "m8-recall-outsider@coldchain.example", displayName: "Outside Operator", passwordHash: "integration-test-password-hash" });
+    const reviewerUser = await User.create({ email: "m10-independent-reviewer@coldchain.example", displayName: "Independent Quality Reviewer", passwordHash: "integration-test-password-hash" });
+    const ownerOrganization = await Organization.create({ name: "M8 Recall Logistics", slug: "m8-recall-logistics" });
+    const outsiderOrganization = await Organization.create({ name: "Outside Recall Organization", slug: "outside-recall-organization" });
+    await Membership.create({ user: ownerUser._id, organization: ownerOrganization._id, role: "owner", status: "active" });
+    await Membership.create({ user: outsiderUser._id, organization: outsiderOrganization._id, role: "owner", status: "active" });
+    await Membership.create({ user: reviewerUser._id, organization: ownerOrganization._id, role: "quality_reviewer", status: "active" });
+    const ownerToken = createAccessToken(ownerUser.id);
+    const outsiderToken = createAccessToken(outsiderUser.id);
+    const reviewerToken = createAccessToken(reviewerUser.id);
+    const organizationId = ownerOrganization.id;
+    const organization = new mongoose.Types.ObjectId(organizationId);
+    const userId = ownerUser._id;
+    const origin = await Facility.create({ organization, facilityCode: "M8-ORIGIN", name: "Origin Cold Store", type: "cold_storage" });
+    const destination = await Facility.create({ organization, facilityCode: "M8-DEST", name: "Destination Depot", type: "distribution_center" });
+    const product = await Product.create({ organization, sku: "M8-VACCINE", name: "Temperature Controlled Product", category: "vaccine", minStorageTempC: 2, maxStorageTempC: 8, unitOfMeasure: "DOSE" });
+    const lot = await InventoryLot.create({ organization, product: product._id, facility: origin._id, lotNumber: "M8-LOT-001", expiryDate: new Date("2028-12-31T00:00:00.000Z"), quantity: 100, reservedQuantity: 0, unitOfMeasure: "DOSE", status: "released" });
+    const shipment = await Shipment.create({ organization, reference: "M8-SHIP-001", product: product._id, lot: lot._id, originFacility: origin._id, destinationFacility: destination._id, status: "delivered", quantity: 20, unitOfMeasure: "DOSE", plannedPickupAt: new Date("2027-01-10T08:00:00.000Z"), expectedDeliveryAt: new Date("2027-01-11T08:00:00.000Z"), actualPickupAt: new Date("2027-01-10T09:00:00.000Z"), deliveredAt: new Date("2027-01-12T09:00:00.000Z"), temperatureMinC: 2, temperatureMaxC: 8 });
+    const base = `/api/v1/organizations/${organizationId}`;
+    const auth = { Authorization: `Bearer ${ownerToken}` };
+    const recall = await request(app).post(base + "/recalls").set(auth).send({ recallNumber: "M8-RECALL-001", productId: String(product._id), lotIds: [String(lot._id)], severity: "high", source: "internal_quality", reason: "Quality review identified a potential temperature handling concern." });
+    expect(recall.status).toBe(201);
+    expect(recall.body.data.impactedLotCount).toBe(1);
+    expect(recall.body.data.impactedShipmentCount).toBe(1);
+    const campaignId = String(recall.body.data.campaign._id);
+    expect((await request(app).patch(base + `/recalls/${campaignId}/status`).set(auth).send({ status: "active" })).status).toBe(200);
+    const invalidAction = await request(app).post(base + `/recalls/${campaignId}/actions`).set(auth).send({ action: "shipment_hold_confirmed", note: "Attempted to attach an unrelated shipment.", shipmentId: new mongoose.Types.ObjectId().toString() });
+    expect(invalidAction.status).toBe(400);
+    const missingTarget = await request(app).post(base + `/recalls/${campaignId}/actions`).set(auth).send({ action: "shipment_hold_confirmed", note: "Missing shipment reference." });
+    expect(missingTarget.status).toBe(400);
+    const action = await request(app).post(base + `/recalls/${campaignId}/actions`).set(auth).send({ action: "shipment_hold_confirmed", note: "Operator recorded a hold confirmation for the affected shipment.", shipmentId: String(shipment._id) });
+    expect(action.status).toBe(201);
+    const incomplete = await request(app).patch(base + `/recalls/${campaignId}/status`).set(auth).send({ status: "closed", closureSummary: "Attempted closure before the impacted inventory lot was reconciled." });
+    expect(incomplete.status).toBe(409);
+    expect(incomplete.body.error.code).toBe("RECALL_RESPONSE_INCOMPLETE");
+    const secured = await request(app).post(base + `/recalls/${campaignId}/actions`).set(auth).send({ action: "inventory_secured", note: "Warehouse operator recorded the affected lot as secured.", lotId: String(lot._id) });
+    expect(secured.status).toBe(201);
+    const reviewerAuth = { Authorization: `Bearer ${reviewerToken}` };
+    const reviewedShipment = await request(app).post(base + `/recalls/${campaignId}/response-reviews/${action.body.data.event._id}`).set(reviewerAuth)
+      .send({ decision: "accepted", reviewNote: "Shipment hold evidence and affected shipment scope independently verified." });
+    expect(reviewedShipment.status).toBe(201);
+    const reviewedLot = await request(app).post(base + `/recalls/${campaignId}/response-reviews/${secured.body.data.event._id}`).set(reviewerAuth)
+      .send({ decision: "accepted", reviewNote: "Inventory security evidence and affected lot scope independently verified." });
+    expect(reviewedLot.status).toBe(201);
+    const selfReview = await request(app).post(base + `/recalls/${campaignId}/response-reviews/${action.body.data.event._id}`).set(auth)
+      .send({ decision: "accepted", reviewNote: "Owner cannot independently review their own response." });
+    expect(selfReview.status).toBe(409);
+    expect(selfReview.body.error.code).toBe("RESPONSE_REVIEW_SEPARATION_REQUIRED");
+    const reconciliation = await request(app).get(base + `/recalls/${campaignId}/reconciliation`).set(auth);
+    expect(reconciliation.status).toBe(200);
+    expect(reconciliation.body.data.summary.canClose).toBe(true);
+    expect(reconciliation.body.data.summary.securedLots).toBe(1);
+    expect(reconciliation.body.data.summary.heldShipments).toBe(1);
+    expect((await request(app).patch(base + `/recalls/${campaignId}/status`).set(auth).send({ status: "closed" })).status).toBe(400);
+    expect((await request(app).patch(base + `/recalls/${campaignId}/status`).set(auth).send({ status: "closed", closureSummary: "Affected shipment and inventory response steps were recorded for review." })).status).toBe(200);
+    expect(await RecallEvent.countDocuments({ organization, campaign: campaignId })).toBe(5);
+    await expect(RecallEvent.updateOne({ _id: action.body.data.event._id }, { $set: { note: "tampered" } })).rejects.toThrow("Recall events are append-only");
+    await TemperatureObservation.create({ organization, shipment: shipment._id, recordedBy: userId, observedAt: new Date("2027-01-10T10:00:00.000Z"), temperatureC: 10, source: "manual", withinRange: false, excursionDirection: "above" });
+    const observation = await TemperatureObservation.findOne({ organization, shipment: shipment._id }).lean();
+    await QualityIncident.create({ organization, shipment: shipment._id, lot: lot._id, observation: observation!._id, status: "open", direction: "above", observedTemperatureC: 10, limitTemperatureC: 8, occurredAt: new Date("2027-01-10T10:00:00.000Z") });
+    const analytics = await request(app).get(base + "/operations-analytics?from=2027-01-01T00:00:00.000Z&to=2027-02-01T00:00:00.000Z").set(auth);
+    expect(analytics.status).toBe(200);
+    expect(analytics.body.data.metrics.totalShipments).toBe(1);
+    expect(analytics.body.data.metrics.deliveredShipments).toBe(1);
+    expect(analytics.body.data.metrics.lateDeliveryRatePct).toBe(100);
+    expect(analytics.body.data.metrics.temperatureExcursionObservationRatePct).toBe(100);
+    expect(analytics.body.data.metrics.qualityIncidents).toBe(1);
+    expect((await request(app).get(base + "/recalls").set({ Authorization: `Bearer ${outsiderToken}` })).status).toBe(404);
+    expect((await request(app).get(base + "/operations-analytics").set({ Authorization: `Bearer ${outsiderToken}` })).status).toBe(404);
   });
 
 });

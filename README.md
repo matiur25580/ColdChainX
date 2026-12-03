@@ -100,7 +100,7 @@ See [Milestone 5 documentation](docs/milestone-5-temperature-monitoring-excursio
 - Expired stock cannot be released; release requires an existing quarantine state.
 - Detection and disposition events are maintained in a separate append-only audit history.
 
-See [Milestone 6 documentation](docs/milestone-6-quality-incident-lot-disposition.md). No validated QMS, regulatory release certification, CAPA, recall or electronic signature is implemented.
+See [Milestone 6 documentation](docs/milestone-6-quality-incident-lot-disposition.md). No validated QMS, regulatory release certification or electronic signature is implemented; CAPA is tracked separately in Milestone 10.
 
 
 ## Milestone 7 — Product recall & end-to-end traceability
@@ -118,6 +118,32 @@ See [Milestone 7–8 documentation](docs/milestone-7-8-recall-traceability-analy
 - Monthly shipment and temperature-observation trend data with explicit metric denominators and coverage limitations.
 - Analytics date range is limited to 366 days. Metrics are operational indicators, not audited SLAs, regulatory submissions or validated QMS reports.
 
+
+## Milestone 9 — Recall response reconciliation
+- Each impacted lot requires a target-linked inventory-secured, return-received or disposal-recorded event.
+- Each snapshotted impacted shipment requires a target-linked shipment-hold-confirmed event.
+- A tenant-scoped reconciliation endpoint shows per-target coverage; campaign closure is blocked until all snapshotted lots and known shipments have qualifying append-only response events and a closure summary.
+- Action-specific target validation prevents unscoped response notes from satisfying reconciliation.
+
+See [Milestone 9 documentation](docs/milestone-9-recall-response-reconciliation.md). Events are operator-entered records, not proof of external execution; no external notifications, physical interception, inventory mutation, returns processing, disposal or regulatory certification is implemented.
+
+
+## Milestone 10 — Quality corrective & preventive action governance
+- Create one tenant-scoped CAPA per reviewed quality incident, with structured root-cause analysis, corrective/preventive actions, accountable owner and target date.
+- Restrict assignments to active operational members; action progress is limited to the creator or assigned owner.
+- Require completion summary and bounded evidence metadata references before independent verification.
+- Separate duties: neither the creator nor assigned owner can verify; reviewers can verify or request bounded rework.
+- Enforce tenant-unique case numbers, tenant-scoped pagination, controlled transitions, append-only actor-attributed event history and closure validation.
+
+See [Milestone 10 CAPA governance documentation](docs/milestone-10-quality-capa-governance.md). Evidence references are pointers only; no file upload, storage retrieval, validated QMS, regulatory submission or electronic signature is provided.
+
+## Milestone 11 — Recall response verification governance
+- Independent review by an authorized owner, operations administrator or quality reviewer is required before operator response events count toward recall closure.
+- Response authors cannot review their own events; decisions are accepted or rework required with a reasoned note.
+- Append-only review history preserves prior decisions; the latest review decision governs reconciliation.
+- Campaign closure now requires every impacted lot and known shipment to have a qualifying response event with a latest accepted independent review.
+
+See [Milestone 11 documentation](docs/milestone-10-recall-response-verification.md). Review notes do not establish physical execution, regulatory notification, partner acknowledgement or certified recall completion.
 
 ---
 
