@@ -3,6 +3,7 @@ import ColdChainRegistry from "./ColdChainRegistry.js";
 import ShipmentWorkspace from "./ShipmentWorkspace.js";
 import TemperatureQualityWorkspace from "./TemperatureQualityWorkspace.js";
 import RecallAnalyticsWorkspace from "./RecallAnalyticsWorkspace.js";
+import RecallResponseReviewWorkspace from "./RecallResponseReviewWorkspace.js";
 import QualityCapaWorkspace from "./QualityCapaWorkspace.js";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:4000/api/v1";
@@ -152,6 +153,7 @@ export default function App() {
       {selected && accessToken && selected.role !== "carrier_user" && <TemperatureQualityWorkspace token={accessToken} organizationId={selected.organization._id} role={selected.role} />}
       {selected && accessToken && selected.role !== "carrier_user" && <RecallAnalyticsWorkspace token={accessToken} organizationId={selected.organization._id} role={selected.role} />}
       {selected && accessToken && selected.role !== "carrier_user" && <QualityCapaWorkspace token={accessToken} organizationId={selected.organization._id} role={selected.role} userId={session.user.id} />}
+      {selected && accessToken && selected.role !== "carrier_user" && <RecallResponseReviewWorkspace token={accessToken} organizationId={selected.organization._id} role={selected.role} />}
       <div className="cards">
         <article><label>Shipment registry</label><strong>Enabled</strong><small>Tenant-scoped shipment lifecycle with shipment-specific partner grants and custody history.</small></article>
         <article><label>Facility & lot registry</label><strong>Enabled</strong><small>Tenant-scoped facilities, product requirements and inventory lots.</small></article>
