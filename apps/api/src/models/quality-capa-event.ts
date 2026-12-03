@@ -1,0 +1,6 @@
+import mongoose,{Schema,Types} from "mongoose";
+export interface QualityCapaEventDocument extends mongoose.Document {organization:Types.ObjectId;capa:Types.ObjectId;actorUser:Types.ObjectId;action:"created"|"work_started"|"submitted_for_verification"|"verified"|"rework_requested";fromStatus?:string;toStatus:string;notes?:string;occurredAt:Date;}
+const schema=new Schema<QualityCapaEventDocument>({organization:{type:Schema.Types.ObjectId,ref:"Organization",required:true},capa:{type:Schema.Types.ObjectId,ref:"QualityCapa",required:true},actorUser:{type:Schema.Types.ObjectId,ref:"User",required:true},action:{type:String,enum:["created","work_started","submitted_for_verification","verified","rework_requested"],required:true},fromStatus:String,toStatus:{type:String,required:true},notes:{type:String,trim:true,maxlength:3000},occurredAt:{type:Date,required:true}},{timestamps:true,versionKey:false});
+schema.index({organization:1,capa:1,occurredAt:1});
+for(const op of ["findOneAndUpdate","updateOne","updateMany","deleteOne","deleteMany","findOneAndDelete","replaceOne"] as const)schema.pre(op,function(){throw new Error("Quality CAPA events are append-only");});
+export const QualityCapaEvent=mongoose.models.QualityCapaEvent as mongoose.Model<QualityCapaEventDocument>||mongoose.model<QualityCapaEventDocument>("QualityCapaEvent",schema);
