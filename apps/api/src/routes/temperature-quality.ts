@@ -8,6 +8,7 @@ import {InventoryLot} from "../models/inventory-lot.js";
 import {TemperatureObservation} from "../models/temperature-observation.js";
 import {QualityIncident,qualityDispositions} from "../models/quality-incident.js";
 import {QualityAuditEvent} from "../models/quality-audit-event.js";
+import {ShipmentExcursionCase} from "../models/shipment-excursion-case.js";
 import {ApiError} from "../utils/api-error.js";
 export const temperatureQualityRouter=Router();temperatureQualityRouter.use(authenticate);
 const tempRead=requireOrganizationPermission("temperature:read"),tempRecord=requireOrganizationPermission("temperature:record"),qualityRead=requireOrganizationPermission("quality:read"),qualityManage=requireOrganizationPermission("quality:manage");
