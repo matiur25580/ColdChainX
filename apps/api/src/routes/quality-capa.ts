@@ -8,6 +8,7 @@ import {QualityIncident} from "../models/quality-incident.js";
 import {QualityCapa,capaStatuses} from "../models/quality-capa.js";
 import {QualityCapaEvent} from "../models/quality-capa-event.js";
 import {ApiError} from "../utils/api-error.js";
+import {summarizeCapaOversight} from "../capa-oversight.js";
 export const qualityCapaRouter=Router();qualityCapaRouter.use(authenticate);
 const read=requireOrganizationPermission("quality:read"),manage=requireOrganizationPermission("quality:manage"),progress=requireOrganizationPermission("quality:capa:progress");
 const id=(v:unknown)=>typeof v==="string"&&Types.ObjectId.isValid(v);
