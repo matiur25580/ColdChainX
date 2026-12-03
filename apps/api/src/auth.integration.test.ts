@@ -19,6 +19,10 @@ import { QualityIncident } from "./models/quality-incident.js";
 import { QualityAuditEvent } from "./models/quality-audit-event.js";
 import { RecallCampaign } from "./models/recall-campaign.js";
 import { RecallEvent } from "./models/recall-event.js";
+import { ShipmentHandlingProfile } from "./models/shipment-handling-profile.js";
+import { ShipmentExcursionCase } from "./models/shipment-excursion-case.js";
+import { ShipmentExcursionDecision } from "./models/shipment-excursion-decision.js";
+import { ShipmentExcursionEvent } from "./models/shipment-excursion-event.js";
 
 const origin = env.CLIENT_ORIGIN;
 async function register(email: string, displayName: string) {
@@ -34,7 +38,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await mongoose.connection.dropDatabase();
-  await Promise.all([User.syncIndexes(), Organization.syncIndexes(), Membership.syncIndexes(), RefreshSession.syncIndexes(), Facility.syncIndexes(), Product.syncIndexes(), InventoryLot.syncIndexes(), Shipment.syncIndexes(), ShipmentPartnerGrant.syncIndexes(), ShipmentCustodyEvent.syncIndexes(), TemperatureObservation.syncIndexes(), QualityIncident.syncIndexes(), QualityAuditEvent.syncIndexes(), RecallCampaign.syncIndexes(), RecallEvent.syncIndexes()]);
+  await Promise.all([User.syncIndexes(), Organization.syncIndexes(), Membership.syncIndexes(), RefreshSession.syncIndexes(), Facility.syncIndexes(), Product.syncIndexes(), InventoryLot.syncIndexes(), Shipment.syncIndexes(), ShipmentPartnerGrant.syncIndexes(), ShipmentCustodyEvent.syncIndexes(), TemperatureObservation.syncIndexes(), QualityIncident.syncIndexes(), QualityAuditEvent.syncIndexes(), RecallCampaign.syncIndexes(), RecallEvent.syncIndexes(), ShipmentHandlingProfile.syncIndexes(), ShipmentExcursionCase.syncIndexes(), ShipmentExcursionDecision.syncIndexes(), ShipmentExcursionEvent.syncIndexes()]);
 });
 afterAll(async () => { await mongoose.disconnect(); });
 
