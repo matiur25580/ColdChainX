@@ -136,3 +136,11 @@ See [Milestone 9 documentation](docs/milestone-9-recall-response-reconciliation.
 - Enforce tenant-unique case numbers, tenant-scoped pagination, controlled transitions, append-only actor-attributed event history and closure validation.
 
 See [Milestone 10 CAPA governance documentation](docs/milestone-10-quality-capa-governance.md). Evidence references are pointers only; no file upload, storage retrieval, validated QMS, regulatory submission or electronic signature is provided.
+
+## Milestone 11 — Recall response verification governance
+- Independent review by an authorized owner, operations administrator or quality reviewer is required before operator response events count toward recall closure.
+- Response authors cannot review their own events; decisions are accepted or rework required with a reasoned note.
+- Append-only review history preserves prior decisions; the latest review decision governs reconciliation.
+- Campaign closure now requires every impacted lot and known shipment to have a qualifying response event with a latest accepted independent review.
+
+See [Milestone 11 documentation](docs/milestone-10-recall-response-verification.md). Review notes do not establish physical execution, regulatory notification, partner acknowledgement or certified recall completion.
