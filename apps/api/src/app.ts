@@ -10,6 +10,7 @@ import { shipmentRouter } from "./routes/shipments.js";
 import { temperatureQualityRouter } from "./routes/temperature-quality.js";
 import { recallRouter } from "./routes/recalls.js";
 import { operationsAnalyticsRouter } from "./routes/operations-analytics.js";
+import { qualityCapaRouter } from "./routes/quality-capa.js";
 import { notFound } from "./middleware/not-found.js";
 import { errorHandler } from "./middleware/error-handler.js";
 
@@ -27,5 +28,6 @@ app.use("/api/v1/organizations", shipmentRouter);
 app.use("/api/v1/organizations", temperatureQualityRouter);
 app.use("/api/v1/organizations", recallRouter);
 app.use("/api/v1/organizations", operationsAnalyticsRouter);
+app.use("/api/v1/organizations", qualityCapaRouter);
 app.use(notFound);
 app.use(errorHandler);
