@@ -200,12 +200,15 @@ describe("ColdChainX identity and tenant access", () => {
   it("snapshots tenant-owned recall impact, enforces action scope and verifies persisted operations analytics", async () => {
     const ownerUser = await User.create({ email: "m8-recall-owner@coldchain.example", displayName: "Recall Owner", passwordHash: "integration-test-password-hash" });
     const outsiderUser = await User.create({ email: "m8-recall-outsider@coldchain.example", displayName: "Outside Operator", passwordHash: "integration-test-password-hash" });
+    const reviewerUser = await User.create({ email: "m10-independent-reviewer@coldchain.example", displayName: "Independent Quality Reviewer", passwordHash: "integration-test-password-hash" });
     const ownerOrganization = await Organization.create({ name: "M8 Recall Logistics", slug: "m8-recall-logistics" });
     const outsiderOrganization = await Organization.create({ name: "Outside Recall Organization", slug: "outside-recall-organization" });
     await Membership.create({ user: ownerUser._id, organization: ownerOrganization._id, role: "owner", status: "active" });
     await Membership.create({ user: outsiderUser._id, organization: outsiderOrganization._id, role: "owner", status: "active" });
+    await Membership.create({ user: reviewerUser._id, organization: ownerOrganization._id, role: "quality_reviewer", status: "active" });
     const ownerToken = createAccessToken(ownerUser.id);
     const outsiderToken = createAccessToken(outsiderUser.id);
+    const reviewerToken = createAccessToken(reviewerUser.id);
     const organizationId = ownerOrganization.id;
     const organization = new mongoose.Types.ObjectId(organizationId);
     const userId = ownerUser._id;
@@ -233,6 +236,16 @@ describe("ColdChainX identity and tenant access", () => {
     expect(incomplete.body.error.code).toBe("RECALL_RESPONSE_INCOMPLETE");
     const secured = await request(app).post(base + `/recalls/${campaignId}/actions`).set(auth).send({ action: "inventory_secured", note: "Warehouse operator recorded the affected lot as secured.", lotId: String(lot._id) });
     expect(secured.status).toBe(201);
+    const reviewerAuth = { Authorization: `Bearer ${reviewerToken}` };
+    const reviewedShipment = await request(app).post(base + `/recalls/${campaignId}/response-reviews/${action.body.data.event._id}`).set(reviewerAuth)
+      .send({ decision: "accepted", reviewNote: "Shipment hold evidence and affected shipment scope independently verified." });
+    expect(reviewedShipment.status).toBe(201);
+    const reviewedLot = await request(app).post(base + `/recalls/${campaignId}/response-reviews/${secured.body.data.event._id}`).set(reviewerAuth)
+      .send({ decision: "accepted", reviewNote: "Inventory security evidence and affected lot scope independently verified." });
+    expect(reviewedLot.status).toBe(201);
+    const selfReview = await request(app).post(base + `/recalls/${campaignId}/response-reviews/${action.body.data.event._id}`).set(auth)
+      .send({ decision: "accepted", reviewNote: "Owner cannot independently review their own response." });
+    expect(selfReview.status).toBe(403);
     const reconciliation = await request(app).get(base + `/recalls/${campaignId}/reconciliation`).set(auth);
     expect(reconciliation.status).toBe(200);
     expect(reconciliation.body.data.summary.canClose).toBe(true);
