@@ -126,3 +126,12 @@ See [Milestone 7–8 documentation](docs/milestone-7-8-recall-traceability-analy
 - Action-specific target validation prevents unscoped response notes from satisfying reconciliation.
 
 See [Milestone 9 documentation](docs/milestone-9-recall-response-reconciliation.md). Events are operator-entered records, not proof of external execution; no external notifications, physical interception, inventory mutation, returns processing, disposal or regulatory certification is implemented.
+
+
+## Milestone 10 — Recall response verification governance
+- Independent review by an authorized owner, operations administrator or quality reviewer is required before operator response events count toward recall closure.
+- Response authors cannot review their own events; decisions are accepted or rework required with a reasoned note.
+- Append-only review history preserves prior decisions; the latest review decision governs reconciliation.
+- Campaign closure now requires every impacted lot and known shipment to have a qualifying response event with a latest accepted independent review.
+
+See [Milestone 10 documentation](docs/milestone-10-recall-response-verification.md). Review notes do not establish physical execution, regulatory notification, partner acknowledgement or certified recall completion.
