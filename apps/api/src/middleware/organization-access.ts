@@ -10,7 +10,7 @@ const permissions: Record<UtilityRole, string[]> = {
   dispatcher: ["organization:read","lots:read","products:read","facilities:read","shipments:read","shipments:manage","shipments:custody:read","shipments:custody:record","temperature:read","temperature:record","quality:read","recalls:read","analytics:read"],
   warehouse_operator: ["organization:read","lots:manage","lots:read","products:read","facilities:manage","facilities:read","shipments:read","shipments:custody:read","shipments:custody:record","temperature:read","temperature:record","quality:read","recalls:read","analytics:read"],
   carrier_user: ["organization:read","partner-shipments:read","partner-custody:record"],
-  quality_reviewer: ["organization:read","lots:manage","lots:read","products:read","facilities:read","shipments:read","shipments:custody:read","temperature:read","quality:read","quality:manage","recalls:read","recalls:manage","analytics:read"],
+  quality_reviewer: ["organization:read","members:read","lots:manage","lots:read","products:read","facilities:read","shipments:read","shipments:custody:read","temperature:read","quality:read","quality:manage","recalls:read","recalls:manage","analytics:read"],
   auditor: ["organization:read","members:read","lots:read","products:read","facilities:read","shipments:read","shipments:custody:read","partner-shipments:read","temperature:read","quality:read","recalls:read","analytics:read"],
   read_only_analyst: ["organization:read","lots:read","products:read","facilities:read","shipments:read","shipments:custody:read","partner-shipments:read","temperature:read","quality:read","recalls:read","analytics:read"]
 };
