@@ -245,7 +245,8 @@ describe("ColdChainX identity and tenant access", () => {
     expect(reviewedLot.status).toBe(201);
     const selfReview = await request(app).post(base + `/recalls/${campaignId}/response-reviews/${action.body.data.event._id}`).set(auth)
       .send({ decision: "accepted", reviewNote: "Owner cannot independently review their own response." });
-    expect(selfReview.status).toBe(403);
+    expect(selfReview.status).toBe(409);
+    expect(selfReview.body.error.code).toBe("RESPONSE_REVIEW_SEPARATION_REQUIRED");
     const reconciliation = await request(app).get(base + `/recalls/${campaignId}/reconciliation`).set(auth);
     expect(reconciliation.status).toBe(200);
     expect(reconciliation.body.data.summary.canClose).toBe(true);
