@@ -15,7 +15,7 @@ describe("Recall response review schema", () => {
 
   it("accepts a complete independent review record", () => {
     const review = new RecallResponseReview(base());
-    expect(review.validateSync()).toBeNull();
+    expect(review.validateSync()).toBeUndefined();
   });
 
   it("requires a meaningful review note", () => {
