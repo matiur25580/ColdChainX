@@ -19,6 +19,10 @@ import { QualityIncident } from "./models/quality-incident.js";
 import { QualityAuditEvent } from "./models/quality-audit-event.js";
 import { RecallCampaign } from "./models/recall-campaign.js";
 import { RecallEvent } from "./models/recall-event.js";
+import { ShipmentHandlingProfile } from "./models/shipment-handling-profile.js";
+import { ShipmentExcursionCase } from "./models/shipment-excursion-case.js";
+import { ShipmentExcursionDecision } from "./models/shipment-excursion-decision.js";
+import { ShipmentExcursionEvent } from "./models/shipment-excursion-event.js";
 
 const origin = env.CLIENT_ORIGIN;
 async function register(email: string, displayName: string) {
@@ -34,7 +38,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await mongoose.connection.dropDatabase();
-  await Promise.all([User.syncIndexes(), Organization.syncIndexes(), Membership.syncIndexes(), RefreshSession.syncIndexes(), Facility.syncIndexes(), Product.syncIndexes(), InventoryLot.syncIndexes(), Shipment.syncIndexes(), ShipmentPartnerGrant.syncIndexes(), ShipmentCustodyEvent.syncIndexes(), TemperatureObservation.syncIndexes(), QualityIncident.syncIndexes(), QualityAuditEvent.syncIndexes(), RecallCampaign.syncIndexes(), RecallEvent.syncIndexes()]);
+  await Promise.all([User.syncIndexes(), Organization.syncIndexes(), Membership.syncIndexes(), RefreshSession.syncIndexes(), Facility.syncIndexes(), Product.syncIndexes(), InventoryLot.syncIndexes(), Shipment.syncIndexes(), ShipmentPartnerGrant.syncIndexes(), ShipmentCustodyEvent.syncIndexes(), TemperatureObservation.syncIndexes(), QualityIncident.syncIndexes(), QualityAuditEvent.syncIndexes(), RecallCampaign.syncIndexes(), RecallEvent.syncIndexes(), ShipmentHandlingProfile.syncIndexes(), ShipmentExcursionCase.syncIndexes(), ShipmentExcursionDecision.syncIndexes(), ShipmentExcursionEvent.syncIndexes()]);
 });
 afterAll(async () => { await mongoose.disconnect(); });
 
@@ -268,6 +272,46 @@ describe("ColdChainX identity and tenant access", () => {
     expect(analytics.body.data.metrics.qualityIncidents).toBe(1);
     expect((await request(app).get(base + "/recalls").set({ Authorization: `Bearer ${outsiderToken}` })).status).toBe(404);
     expect((await request(app).get(base + "/operations-analytics").set({ Authorization: `Bearer ${outsiderToken}` })).status).toBe(404);
+  });
+
+
+  it("creates tenant-scoped excursion snapshots, blocks release, enforces independent review and rejects stale decisions", async () => {
+    const owner=await User.create({email:"m13-excursion-owner@coldchain.example",displayName:"Excursion Owner",passwordHash:"integration-test-password-hash"});
+    const reviewer=await User.create({email:"m13-excursion-reviewer@coldchain.example",displayName:"Independent Reviewer",passwordHash:"integration-test-password-hash"});
+    const outsider=await User.create({email:"m13-excursion-outsider@coldchain.example",displayName:"Outside User",passwordHash:"integration-test-password-hash"});
+    const organization=await Organization.create({name:"M13 Excursion Logistics",slug:"m13-excursion-logistics"});
+    const otherOrganization=await Organization.create({name:"M13 Outside Logistics",slug:"m13-outside-logistics"});
+    await Membership.create({user:owner._id,organization:organization._id,role:"owner",status:"active"});
+    await Membership.create({user:reviewer._id,organization:organization._id,role:"quality_reviewer",status:"active"});
+    await Membership.create({user:outsider._id,organization:otherOrganization._id,role:"owner",status:"active"});
+    const ownerAuth={Authorization:`Bearer ${createAccessToken(owner.id)}`},reviewerAuth={Authorization:`Bearer ${createAccessToken(reviewer.id)}`},outsiderAuth={Authorization:`Bearer ${createAccessToken(outsider.id)}`};
+    const root=`/api/v1/organizations/${organization.id}`,org=organization._id;
+    const origin=await Facility.create({organization:org,facilityCode:"M13-ORIGIN",name:"M13 Origin",type:"cold_storage"});
+    const destination=await Facility.create({organization:org,facilityCode:"M13-DEST",name:"M13 Destination",type:"distribution_center"});
+    const product=await Product.create({organization:org,sku:"M13-VAX",name:"M13 Temperature Controlled Product",category:"vaccine",minStorageTempC:2,maxStorageTempC:8,unitOfMeasure:"DOSE"});
+    const lot=await InventoryLot.create({organization:org,product:product._id,facility:origin._id,lotNumber:"M13-LOT-1",expiryDate:new Date("2028-12-31T00:00:00.000Z"),quantity:100,reservedQuantity:0,unitOfMeasure:"DOSE",status:"released"});
+    const shipment=await Shipment.create({organization:org,reference:"M13-SHIP-1",product:product._id,lot:lot._id,originFacility:origin._id,destinationFacility:destination._id,status:"in_transit",quantity:25,unitOfMeasure:"DOSE",plannedPickupAt:new Date("2027-01-01T00:00:00.000Z"),expectedDeliveryAt:new Date("2027-01-02T00:00:00.000Z"),actualPickupAt:new Date("2027-01-01T00:00:00.000Z"),temperatureMinC:2,temperatureMaxC:8});
+    await TemperatureObservation.create([{organization:org,shipment:shipment._id,recordedBy:owner._id,observedAt:new Date("2027-01-01T01:00:00.000Z"),temperatureC:10,source:"imported",withinRange:false,excursionDirection:"above"},{organization:org,shipment:shipment._id,recordedBy:owner._id,observedAt:new Date("2027-01-01T01:30:00.000Z"),temperatureC:11,source:"imported",withinRange:false,excursionDirection:"above"}]);
+    const profile=await request(app).post(root+"/shipment-handling-profiles").set(ownerAuth).send({productId:String(product._id),minTemperatureC:2,maxTemperatureC:8,maxObservationGapMinutes:60,effectiveFrom:"2027-01-01T00:00:00.000Z",sourceReference:"SOP-COLD-01"});
+    expect(profile.status).toBe(201);expect(profile.body.data.profile.version).toBe(1);
+    const created=await request(app).post(root+`/shipments/${shipment.id}/excursion-cases`).set(ownerAuth).send({handlingProfileId:profile.body.data.profile._id,windowStart:"2027-01-01T00:00:00.000Z",windowEnd:"2027-01-01T02:00:00.000Z"});
+    expect(created.status).toBe(201);const caseId=created.body.data.excursionCase._id;
+    expect(created.body.data.excursionCase.peakMagnitudeC).toBe(3);expect(created.body.data.excursionCase.excursionDurationMinutes).toBe(30);
+    expect((await InventoryLot.findById(lot._id))?.status).toBe("quarantined");
+    const blocked=await request(app).patch(root+`/lots/${lot.id}`).set(ownerAuth).send({status:"released"});
+    expect(blocked.status).toBe(409);expect(blocked.body.error.code).toBe("EXCURSION_REVIEW_REQUIRED");
+    expect((await request(app).get(root+"/shipment-excursion-cases").set(outsiderAuth)).status).toBe(404);
+    const selfReview=await request(app).post(root+`/shipment-excursion-cases/${caseId}/decision`).set(ownerAuth).send({decision:"further_investigation",rationale:"The case creator cannot independently review this evidence.",revision:1});
+    expect(selfReview.status).toBe(403);
+    const investigation=await request(app).post(root+`/shipment-excursion-cases/${caseId}/decision`).set(reviewerAuth).send({decision:"further_investigation",rationale:"Request further investigation of the recorded temperature evidence.",revision:1});
+    expect(investigation.status).toBe(200);expect(investigation.body.data.excursionCase.status).toBe("under_investigation");
+    const stale=await request(app).post(root+`/shipment-excursion-cases/${caseId}/decision`).set(reviewerAuth).send({decision:"release_approved",rationale:"Stale revision must not be accepted for this case.",revision:1});
+    expect(stale.status).toBe(409);expect(stale.body.error.code).toBe("STALE_EXCURSION_CASE");
+    const approved=await request(app).post(root+`/shipment-excursion-cases/${caseId}/decision`).set(reviewerAuth).send({decision:"release_approved",rationale:"Independent review confirms the internal release disposition for this test case.",revision:2});
+    expect(approved.status).toBe(200);expect(approved.body.data.excursionCase.status).toBe("resolved");
+    expect((await InventoryLot.findById(lot._id))?.status).toBe("released");
+    expect(await ShipmentExcursionDecision.countDocuments({organization:org,excursionCase:caseId})).toBe(2);
+    await expect(ShipmentExcursionDecision.updateOne({_id:approved.body.data.decision._id},{$set:{rationale:"tampered"}})).rejects.toThrow("Excursion decisions are append-only");
   });
 
 });

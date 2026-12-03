@@ -12,6 +12,7 @@ import { recallRouter } from "./routes/recalls.js";
 import { recallResponseReviewRouter } from "./routes/recall-response-reviews.js";
 import { operationsAnalyticsRouter } from "./routes/operations-analytics.js";
 import { qualityCapaRouter } from "./routes/quality-capa.js";
+import { shipmentExcursionRouter } from "./routes/shipment-excursions.js";
 import { notFound } from "./middleware/not-found.js";
 import { errorHandler } from "./middleware/error-handler.js";
 
@@ -31,5 +32,6 @@ app.use("/api/v1/organizations", recallRouter);
 app.use("/api/v1/organizations", recallResponseReviewRouter);
 app.use("/api/v1/organizations", operationsAnalyticsRouter);
 app.use("/api/v1/organizations", qualityCapaRouter);
+app.use("/api/v1/organizations", shipmentExcursionRouter);
 app.use(notFound);
 app.use(errorHandler);
