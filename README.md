@@ -147,6 +147,14 @@ See [Milestone 11 documentation](docs/milestone-10-recall-response-verification.
 
 ---
 
+## Milestone 13 — Shipment excursion disposition & product release review
+- Versioned product handling profiles with immutable temperature thresholds, effective dates and source references.
+- Shipment excursion cases built from recorded observations with snapshot metrics for peak deviation, observed duration, degree-minutes, missing-data intervals and affected quantity.
+- Independent rationale-backed decisions: release-approved, rejected, quarantined or further-investigation.
+- Append-only decision history and unresolved-case release gates across lot registry and quality-incident disposition APIs.
+
+See [M13 implementation documentation](docs/milestone-13-excursion-disposition-review-implementation.md). This is internal quality governance, not safety certification, validated QMS or product suitability determination.
+
 ## Product brief and intended users
 ColdChainX serves pharmaceutical and food distributors, cold-storage operators, carriers, warehouse teams, quality reviewers and logistics managers coordinating temperature-sensitive products and shipment custody.
 
@@ -154,7 +162,7 @@ ColdChainX serves pharmaceutical and food distributors, cold-storage operators, 
 - Facility, product and lot master data with temperature constraints.
 - Shipment planning, quantity reservation, lifecycle transitions and explicit partner grants.
 - Append-only custody and temperature observation records.
-- Excursion-linked quality incidents and reviewed lot disposition.
+- Excursion-linked quality incidents, reviewed lot disposition and independent shipment-excursion release governance.
 - Recall traceability snapshots and bounded performance/SLA intelligence.
 
 ## Architecture and quality
