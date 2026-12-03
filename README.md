@@ -147,6 +147,17 @@ See [Milestone 11 documentation](docs/milestone-10-recall-response-verification.
 
 ---
 
+## Milestone 12 — CAPA portfolio deadline oversight
+
+**Implemented on `main`** and documented in [`docs/milestone-12-portfolio-oversight.md`](docs/milestone-12-portfolio-oversight.md).
+
+- **Portfolio endpoint:** `GET /api/v1/organizations/:organizationId/quality-capa/oversight`
+- **Oversight:** Summarizes CAPA lifecycle states, overdue open actions, actions due within seven days and the oldest pending-verification case. Access uses the existing quality-read permission and organization scope.
+- **Workspace:** The CAPA workspace presents portfolio-level verification backlog and deadline metrics alongside the existing case register.
+- **Governance boundary:** The dashboard summarizes recorded CAPA workflow data. It does not prove physical corrective-action effectiveness, authorize product release or represent regulatory QMS certification.
+
+The overview is derived from persisted tenant- or matter-scoped workflow records; it is an operational visibility feature, not an autonomous decision engine.
+
 ## Product brief and intended users
 ColdChainX serves pharmaceutical and food distributors, cold-storage operators, carriers, warehouse teams, quality reviewers and logistics managers coordinating temperature-sensitive products and shipment custody.
 
@@ -179,7 +190,7 @@ The 12 vertically arranged screens are **illustrative mockups** using fictional 
 9. **Recall traceability map** — Impacted lots, known shipments and recall event history.
 10. **Shipment performance intelligence** — Transit duration, on-time delivery and exception rates.
 11. **SLA and temperature trends** — Coverage-aware operational measures, not audited SLAs.
-12. **Audit and access governance** — Tenant roles, partner grants and immutable events.
+12. **M12 CAPA deadline oversight** — Open corrective actions, overdue deadlines and verification backlog.
 
 ## Roadmap and readiness
 Existing milestone sections remain authoritative for delivered workflows. Future candidates include validated IoT ingestion, device identity/health monitoring, controlled alert delivery, secure evidence storage, partner integration adapters, resilience testing and independent food/pharma quality review. These are not claimed as implemented.
