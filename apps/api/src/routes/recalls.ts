@@ -41,6 +41,17 @@ const actionSchema = z.object({
   if (["inventory_secured", "return_received", "disposal_recorded"].includes(value.action) && !value.lotId) ctx.addIssue({ code: "custom", message: "An impacted lot must be selected for this inventory response", path: ["lotId"] });
 });
 
+async function acceptedResponseEventIds(organization: string, campaign: Types.ObjectId) {
+  const latest = await RecallResponseReview.aggregate([
+    { $match: { organization: new Types.ObjectId(organization), campaign } },
+    { $sort: { reviewedAt: -1, _id: -1 } },
+    { $group: { _id: "$event", decision: { $first: "$decision" } } },
+    { $match: { decision: "accepted" } },
+    { $project: { _id: 0, event: "$_id" } }
+  ]);
+  return latest.map((item: { event: Types.ObjectId }) => item.event);
+}
+
 function validId(value: unknown, code: string, message: string): string {
   if (typeof value !== "string" || !Types.ObjectId.isValid(value)) throw new ApiError(404, code, message);
   return value;
@@ -116,7 +127,7 @@ recallRouter.patch("/:organizationId/recalls/:recallId/status", manage, async (r
       campaign.activatedAt = now;
     } else if (campaign.status === "active" && input.status === "closed") {
       if (!input.closureSummary) throw new ApiError(400, "CLOSURE_SUMMARY_REQUIRED", "A closure summary of at least 10 characters is required");
-      const acceptedReviewEventIds = await RecallResponseReview.distinct("event", { organization, campaign: campaign._id, decision: "accepted" });
+      const acceptedReviewEventIds = await acceptedResponseEventIds(organization, campaign._id);
       const [securedLots, heldShipments] = await Promise.all([
         RecallEvent.distinct("lot", { _id: { $in: acceptedReviewEventIds }, organization, campaign: campaign._id, action: { $in: ["inventory_secured", "return_received", "disposal_recorded"] }, lot: { $in: campaign.lots } }),
         RecallEvent.distinct("shipment", { _id: { $in: acceptedReviewEventIds }, organization, campaign: campaign._id, action: "shipment_hold_confirmed", shipment: { $in: campaign.shipments } })
@@ -149,7 +160,7 @@ recallRouter.get("/:organizationId/recalls/:recallId/reconciliation", read, asyn
     const organization = req.organizationAccess!.organizationId;
     const campaign = await RecallCampaign.findOne({ _id: id, organization }).lean();
     if (!campaign) throw new ApiError(404, "RECALL_NOT_FOUND", "Recall campaign not found");
-    const acceptedReviewEventIds = await RecallResponseReview.distinct("event", { organization, campaign: campaign._id, decision: "accepted" });
+    const acceptedReviewEventIds = await acceptedResponseEventIds(organization, campaign._id);
     const [securedLots, heldShipments, lots, shipments] = await Promise.all([
       RecallEvent.distinct("lot", { _id: { $in: acceptedReviewEventIds }, organization, campaign: campaign._id, action: { $in: ["inventory_secured", "return_received", "disposal_recorded"] }, lot: { $in: campaign.lots } }),
       RecallEvent.distinct("shipment", { _id: { $in: acceptedReviewEventIds }, organization, campaign: campaign._id, action: "shipment_hold_confirmed", shipment: { $in: campaign.shipments } }),
