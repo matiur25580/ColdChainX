@@ -121,6 +121,7 @@ export default function App() {
       <a className="sidebar-item" href="#registry">Facilities & inventory <small>Registry</small></a>
       <a className="sidebar-item" href="#temperature-quality">Temperature & quality <small>Monitoring & review</small></a>
       <a className="sidebar-item" href="#recall-analytics">Recall & intelligence <small>Traceability & SLA</small></a>
+      <a className="sidebar-item" href="#quality-capa">Quality CAPA <small>Corrective actions</small></a>
       <div className="side-bottom"><span className="avatar">{session.user.displayName.slice(0, 1).toUpperCase()}</span><span>{session.user.displayName}<small>{session.user.email}</small></span><button className="signout" onClick={signOut}>Sign out</button></div>
     </aside>
     <section className="main">
