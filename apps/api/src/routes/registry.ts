@@ -6,6 +6,7 @@ import {requireOrganizationPermission} from "../middleware/organization-access.j
 import {Facility,facilityTypes} from "../models/facility.js";
 import {Product,productCategories} from "../models/product.js";
 import {InventoryLot,lotStatuses} from "../models/inventory-lot.js";
+import {ShipmentExcursionCase} from "../models/shipment-excursion-case.js";
 import {ApiError} from "../utils/api-error.js";
 export const registryRouter=Router();registryRouter.use(authenticate);
 const facilityRead=requireOrganizationPermission("facilities:read"),facilityWrite=requireOrganizationPermission("facilities:manage");
